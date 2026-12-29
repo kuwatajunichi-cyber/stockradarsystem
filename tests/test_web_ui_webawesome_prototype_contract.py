@@ -385,6 +385,8 @@ def test_library_chart_pane_wraps_legend_and_card_chrome() -> None:
 
     assert "installChartPaneHost" in host
     assert "chart-legend" in host
+    assert "legend-tip" in host
+    assert "dataset.seriesId" in host
     assert "#chart-host .chart-card" in host
     assert "canvas, .chart-slot" in host
     assert 'document.createElement("wa-tag")' in webawesome

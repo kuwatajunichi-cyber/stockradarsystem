@@ -106,7 +106,8 @@
           <wa-button type="button" id="tab-settings-toggle" class="tab-settings-btn" size="xs" appearance="filled-outlined" variant="neutral" title="タブ表示設定">表示設定</wa-button>
         </div>
         <div class="kabutan-stage" id="kabutan-stage">
-          <iframe id="kabutan-frame" title="銘柄ページ" sandbox="allow-scripts allow-same-origin allow-popups" class="is-empty"></iframe>
+          <iframe id="kabutan-frame" title="銘柄ページ" allow="private-state-token-issuance; private-state-token-redemption; storage-access" class="is-empty"></iframe>
+          <iframe id="embed-frame" title="外部ページ" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-storage-access-by-user-activation allow-modals" allow="private-state-token-issuance; private-state-token-redemption; storage-access" class="is-empty"></iframe>
           <wa-button id="kabutan-blank" class="kabutan-open-tab hidden" href="#" target="_blank" rel="noopener" size="xs">別タブで開く</wa-button>
           <div id="kabutan-empty" class="kabutan-overlay">
             <p class="kabutan-overlay-title">銘柄が選択されていません</p>

@@ -1,7 +1,7 @@
 schema_version: 1
 catalog_id: web_ui_label_catalog_v1
 status: draft_first
-revision: 3
+revision: 5
 adopted: false
 replaces_web_ui_v1: false
 applied_to_screen: true
@@ -25,6 +25,10 @@ revision_history:
       既定で隠れている列と、表・凡例に出ない語（対象銘柄）も同じ形式にし、表示場所を surface に書いた。
   - revision: 3
     summary: バフェットコード・みんかぶ・Yahoo!ファイナンスのタブに、株探と同じ形式の解説を足した。ニュース候補の記事タブは、表のニュース候補と同じ解説を出す。
+  - revision: 4
+    summary: ツールチップを120字以内の常体にし、読み方を優先した。指数比の共通文を短くした。対象銘柄は検索ミス注記の文脈で書き直した。
+  - revision: 5
+    summary: 調査用まとめの解説を、テキスト表示からコピー操作の説明に合わせた。
 reading_rules:
   - 表・凡例・ホバーは同じ指標を同じ短い名で呼ぶ。
   - "短い名は、何をどう比べた量かが分かる語で組む（例: 指数比 31日リターン ＝ 比べ方＋期間＋量、売買代金Z ＝ 量＋比べ方）。窓の数字だけ、または Z だけにしない。"
@@ -34,7 +38,7 @@ reading_rules:
   - 正式名は、それだけ読めば意味が取れる日常語の完全な名前にする。コードや契約文書の呼び名は internal_name に書く。
   - ベンチ名は列に入れない。指数比の系列は、ツールバーの比較指数（TOPIX / 日経平均）に追従する。
   - 期間は営業日数で書き、解説に暦のおおよその長さを添える（31営業日≈1か月半、63≈3か月、126≈半年、252≈1年）。
-  - 解説は「何を、何と比べて、どう測るか」→「0・正・負の読み方」→「似た指標との違い」→「注意」の順に書く。読み方であり、売買の指示を書かない。
+  - 解説は120字以内。文体は常体または体言止め。何であるかと読み方を先に書き、売買の指示は書かない。
   - 解説（explanation）は利用者向けの読み方だけを書く。製品や仕組みの事実（XLSX との対応、描画の縮尺、既定の表示有無、データの組み立て方、現行名との対応）は spec_notes に分け、ツールチップには出さない。
   - "既定で隠れている列（default_visible: false）も、列パネルで表示したときは同じ形式のツールチップを出す。表や凡例に出ない語（対象銘柄など）も同じ形式で理想案・正式名・解説を持つ。表示場所は surface に書く。"
   - 数値の多くは小数1桁。正は +、ほぼゼロは ±0。
@@ -83,13 +87,7 @@ families:
     label: 指数比
     applies_to: [rs31, rs63, rs126, rs252, rs_sma75]
     display: 対象列のツールチップは、この共通文を先に出し、続けて各列の個別文（explanation）を出す。
-    explanation: >
-      指数比 ＝ この銘柄のリターン − 比較指数のリターン（同じ期間、終値どうし）。
-      リターンは、その期間にどれだけ上がったかの割合で、下がればマイナス。
-      市場全体の動きを基準に、この銘柄の成績を比べる値。正なら指数より良く、負なら悪く、0 なら同じ。
-      割り算ではなく引き算なので、指数が下がった期間でも符号の意味は変わらない。
-      株価が下がっていても、指数より下げ幅が小さければ正になる。
-      +0.1 は10%分の差（指数 +5%・銘柄 +15% → +0.10。指数 −10%・銘柄 −4% → +0.06）。%表示ではない。
+    explanation: "株の騰落率−比較指数の騰落率。＋は指数より好調（下げ幅が小さい時も＋）、0は同等、−は不調。小数表示で+0.1は10%分の差。"
 implementation_notes:
   - conditional-format.js は列キー（z_turnover_60 と rs_acceleration_zscore）でレンジ5を判定する。ヘッダー文字列には依存しない。
   - 保存済みお気に入りリスト名「お気入り」はユーザーデータ。表示ラベルの変更と保存名の移行は別作業。
@@ -111,7 +109,7 @@ entries:
     default_visible: true
     current: {table: コード, chart_legend: null, chart_hover: null}
     proposed: {table: コード, chart_legend: null, chart_hover: null}
-    explanation: 東証の4桁の証券コード。
+    explanation: "銘柄ごとの証券コードを示す。証券会社や他サイトで調べる際の検索キーとして使う。"
     spec_notes:
       - 見出しの検索欄は、全角入力を半角英数に直して照合する。
   - id: name
@@ -124,7 +122,7 @@ entries:
     default_visible: true
     current: {table: 銘柄名, chart_legend: null, chart_hover: null}
     proposed: {table: 銘柄名, chart_legend: null, chart_hover: null}
-    explanation: 銘柄の名称。
+    explanation: "上場企業の名称を示す。証券コードとあわせて銘柄を確認する。"
     spec_notes: []
   - id: favorite
     group: identity
@@ -144,9 +142,7 @@ entries:
       chart_legend: null
       chart_hover: null
       also: [お気に入りリスト, お気に入りフィルタ]
-    explanation: >
-      自分で保存したお気に入りリストに、この銘柄が入っているかどうか。
-      チップはリストの印で、強い・弱いを表す指標ではない。
+    explanation: "自分のお気に入りリストへの登録状況を示す。表示されるマークは自分で分けたリストの目印として使う。"
     spec_notes:
       - 列の絞り込み、リスト管理、アカウントメニューの「お気入り」も同じ語に揃える。
       - 保存済みリスト名「お気入り」はユーザーデータ。表示ラベルの変更と保存名の移行は別作業。
@@ -160,10 +156,7 @@ entries:
     default_visible: true
     current: {table: "(当日の価格挙動)", chart_legend: null, chart_hover: null}
     proposed: {table: 当日の値動き, chart_legend: null, chart_hover: null}
-    explanation: >
-      基準日の始値・高値・安値・終値から、その日の値動きの形を短い言葉で表したもの。
-      陽線（終値が始値より高い）、陰線（その逆）、上ヒゲ・下ヒゲ（一時的に大きく動いて戻した）、
-      上窓・下窓（前日の値幅から離れて始まった）、S高・S安（ストップ高・ストップ安。1日の値幅制限に達した疑い）など。
+    explanation: "基準日当日のローソク足の特徴を短い言葉で要約する。陽線・陰線、上ヒゲ・下ヒゲ、窓、ストップ高・安など値動きの形を素早く把握できる。"
     spec_notes:
       - クライアントが candle_labels から組み立てる。price_text はラベル欠落時のフォールバック。
       - XLSX の日足形状の列と同じ書き方。
@@ -178,11 +171,7 @@ entries:
     default_visible: true
     current: {table: Zscore, chart_legend: Zscore, chart_hover: Zscore}
     proposed: {table: 売買代金異常, chart_legend: 売買代金異常, chart_hover: 売買代金異常}
-    explanation: >
-      基準日の売買代金（終値×出来高）が、この銘柄の普段（直近60営業日）と比べてどれだけ珍しい多さかを表す値。
-      ズレは標準偏差を1として測る。学校の偏差値と同じ考え方で、偏差値＝50＋10×Z。
-      0 が普段どおり、+1 でやや多め、+2 以上は普段ほとんど見ない多さ、負は普段より少ない。
-      株価ではなく売買代金のZ。「売買代金倍率」（普段の何倍か）とは別。
+    explanation: "当日の売買代金（終値×出来高）が、この銘柄の過去60日の普段のブレも踏まえてどれだけ珍しい水準かを示す。0が普段並み、+2はかなり珍しい大商い（偏差値70相当）、マイナスは閑散を表す。"
     spec_notes:
       - 計算は売買代金を対数にしてから、直近60営業日の平均と標準偏差で標準化する。
       - グラフの棒だけ高さを Z÷5 に縮めて描く。表とホバーの数字は生のZ。
@@ -197,10 +186,7 @@ entries:
     default_visible: true
     current: {table: 加速Z, chart_legend: null, chart_hover: null}
     proposed: {table: RSの加速Z, chart_legend: null, chart_hover: null}
-    explanation: >
-      「指数比の加速」が、この銘柄の普段（直近60営業日）と比べてどれだけ珍しい大きさかを表す値。
-      売買代金Zと同じ物差しで、0 が普段どおり、+2 以上は普段ほとんど見ない強い加速、−2 以下はその逆（偏差値＝50＋10×Z）。
-      加速そのものの大きさではないので、加速が小さくても、この銘柄の普段がもっと小さければ大きな値になる。
+    explanation: "「RSの加速」がこの銘柄の過去60日の普段のブレも踏まえてどれだけ珍しい変化かを示す。売買代金異常と同じ目盛りで0が普段並み、+2はかなり珍しい加速（偏差値70相当）、マイナスは減速側を表す。"
     spec_notes:
       - 標準化窓は売買代金Zと同じ60営業日。
       - グラフには描かない。
@@ -215,10 +201,7 @@ entries:
     default_visible: true
     current: {table: 加速, chart_legend: null, chart_hover: null}
     proposed: {table: RSの加速, chart_legend: null, chart_hover: null}
-    explanation: >
-      「指数比 31日リターン」−「指数比 252日リターン」。直近約1か月半の指数比が、過去1年の指数比よりどれだけ高いか。
-      正なら、最近のほうが指数に対して勢いがある（例: 1年では指数に負けていたが、直近は勝っている）。負ならその逆。
-      グラフの線の傾きのことではない。「指数比の加速Z」（普段と比べた珍しさ）とも別。
+    explanation: "31日RSから252日RSを引いた値（小数表示）を示す。プラスは1年水準より直近のRSが高い状態、マイナスはその逆を表す。直近と1年の指数比の差から、足元の勢いの変化を読む。"
     spec_notes:
       - グラフには描かない。
       - XLSX の「加速」と同じ値。
@@ -234,7 +217,7 @@ entries:
     default_visible: true
     current: {table: 31日, chart_legend: RS31, chart_hover: RS31}
     proposed: {table: 31日RS, chart_legend: 31日RS, chart_hover: 31日RS}
-    explanation: 31営業日（約1か月半）のリターンの指数比。
+    explanation: "直近31営業日（約1.5か月）の終値同士で比較する。足元の勢いを指数比で読む。"
     spec_notes:
       - グラフの線の高さはこの値そのもの。
       - 表の「31日」、凡例の「RS31」、XLSX の「31日」と同じ値。
@@ -250,7 +233,7 @@ entries:
     default_visible: true
     current: {table: 63日, chart_legend: RS63, chart_hover: RS63}
     proposed: {table: 63日RS, chart_legend: 63日RS, chart_hover: 63日RS}
-    explanation: 63営業日（約3か月）のリターンの指数比。
+    explanation: "直近63営業日（約3か月）の終値同士で比較する。四半期ほどの強弱を指数比で読む。"
     spec_notes:
       - 表の「63日」、凡例の「RS63」、XLSX の「63日」と同じ値。
   - id: rs126
@@ -265,7 +248,7 @@ entries:
     default_visible: true
     current: {table: 126日, chart_legend: RS126, chart_hover: RS126}
     proposed: {table: 126日RS, chart_legend: 126日RS, chart_hover: 126日RS}
-    explanation: 126営業日（約半年）のリターンの指数比。
+    explanation: "直近126営業日（約半年）の終値同士で比較する。半年スパンの中期的な強弱を読む。"
     spec_notes:
       - 表の「126日」、凡例の「RS126」、XLSX の「126日」と同じ値。
   - id: rs252
@@ -280,7 +263,7 @@ entries:
     default_visible: true
     current: {table: 252日, chart_legend: RS252, chart_hover: RS252}
     proposed: {table: 252日RS, chart_legend: 252日RS, chart_hover: 252日RS}
-    explanation: 252営業日（約1年）のリターンの指数比。「指数比の加速」は、指数比 31日リターンからこの値を引いた差。
+    explanation: "直近252営業日（約1年）の終値同士で比較する。1年を通じた長期の強弱を読む。"
     spec_notes:
       - 表の「252日」、凡例の「RS252」、XLSX の「252日」と同じ値。
   - id: rs_sma75
@@ -295,10 +278,7 @@ entries:
     default_visible: true
     current: {table: SMA75 RS, chart_legend: SMA75RS, chart_hover: SMA75RS}
     proposed: {table: 75移動平均RS, chart_legend: 75移動平均RS, chart_hover: 75移動平均RS}
-    explanation: >
-      この銘柄と比較指数それぞれの「75日線」（直近75営業日の終値の平均をつないだ線）が、31営業日でどれだけ上がったかの割合の差。
-      終値の代わりに、日々の上下をならした線で比べるので、流れとしてどちらが強いかが出る。
-      単位は指数比 31日リターンと同じで、1日あたりの傾きではない。指数比を75日で平均した線でも、75日リターンでもない。
+    explanation: "株と指数の75日移動平均を先に求め、それぞれの31日騰落率の差を算出する。日々のブレを抑えた中期基調を読む。"
     spec_notes:
       - 計算は 75日単純移動平均の系列に 31営業日の B方式 RS を当てる（平均が先、比較が後）。
       - グラフの軸は指数比 31日リターンと共有する。グラフに描いた線の傾きのことではない。
@@ -313,9 +293,7 @@ entries:
     default_visible: true
     current: {table: 売買代金急増 要因ニュース候補, chart_legend: null, chart_hover: null}
     proposed: {table: 売買代金異常 要因ニュース候補, chart_legend: null, chart_hover: null}
-    explanation: >
-      売買代金が急増した日に関係しそうなニュースの候補（最大3件）。原因と断定したものではない。
-      材料が見つからないときは「材料不明・需給起因疑い」などの文になる。
+    explanation: "売買代金が急増した日の背景を調べるヒントとして、関連しそうなニュース候補を最大3件表示する。自分で要因を確かめる出発点として使う。"
     spec_notes:
       - 下段の「ニュース候補」タブと同じ内容。株探のニュース一覧とは別。
       - XLSX の「第一候補〜第三候補」と同じ。
@@ -329,11 +307,10 @@ entries:
     default_visible: true
     current: {table: 調査ブロック, chart_legend: null, chart_hover: null}
     proposed: {table: 調査用まとめ, chart_legend: null, chart_hover: null}
-    explanation: >
-      この銘柄の基本情報（基準日・コード・銘柄名）と、当日の売買代金・値動きの指標を1行のテキストにまとめたもの。
-      自分で調べるときや AI に質問するときに、そのまま貼り付けて使える。結論は含まない。
+    explanation: "この銘柄の主要データと事実だけを1行にまとめたテキストをコピーする。メモに貼って自分で調べたり、AIに質問する際の材料として使える。"
     spec_notes:
       - 改行なしの JSON 1行。
+      - 表ではコピーボタンを出し、押すとその1行をクリップボードへ入れる。
       - XLSX には列がない。
   - id: beta_adjusted_rs
     group: optional_metric
@@ -345,11 +322,7 @@ entries:
     default_visible: false
     current: {table: β調整RS, chart_legend: null, chart_hover: null}
     proposed: {table: 除β 252日RS, chart_legend: null, chart_hover: null}
-    explanation: >
-      1年（252営業日）のリターンから、「この銘柄が指数にどれだけ連動して動くか」（β、ベータ）×「指数のリターン」を引いた値。
-      βが1.5なら、指数が1%動くとこの銘柄は平均1.5%動くという意味。
-      指数比 252日リターンは連動の強さを1とみなして引くのに対し、こちらは銘柄ごとの連動の強さを考慮する。
-      正なら、指数に連動して動いた分を除いても上がっている。
+    explanation: "1年騰落率から「β×指数の騰落率」を引いた値（小数表示）を示す。βは指数1%変動時の株の動きやすさ（1.5なら1.5%）を表す。銘柄ごとの市場連動分を差し引いた1年の強弱を読み、プラスは連動分以上に好調、マイナスは弱めになる。"
     spec_notes:
       - βは、リターン期間（252営業日）の直前126営業日の日次リターンで推定する。
       - 既定では隠れている列。列パネルで追加すると同じツールチップを出す。
@@ -363,11 +336,7 @@ entries:
     default_visible: false
     current: {table: 情報比率, chart_legend: null, chart_hover: null}
     proposed: {table: RSの安定度, chart_legend: null, chart_hover: null}
-    explanation: >
-      直近63営業日（約3か月）について、毎日の「この銘柄の前日比 − 比較指数の前日比」の平均を、そのばらつき（標準偏差）で割った値。
-      指数を上回る日が安定して続くほど正に大きく、下回る日が続くほど負に大きい。
-      日によってまちまちだと、平均が同じでも絶対値は小さくなる。
-      %でも倍率でもなく、指数比 63日リターンとは別の量。専門用語では情報比率。
+    explanation: "過去63営業日の「株の日次騰落率−指数の日次騰落率」の平均を日々のばらつきで割った値を示す。振れが小さく安定して指数を上回るほど大きなプラス、下回るほどマイナスになる。"
     spec_notes:
       - 既定では隠れている列。列パネルで追加すると同じツールチップを出す。
   - id: perfect_order_days
@@ -380,10 +349,7 @@ entries:
     default_visible: false
     current: {table: パーフェクトオーダー日数, chart_legend: null, chart_hover: null}
     proposed: {table: ﾊﾟｰﾌｪｸﾄｵｰﾀﾞｰ日数, chart_legend: null, chart_hover: null}
-    explanation: >
-      終値の25日・75日・200日移動平均線が、短い線ほど上に並んだ状態（25日線 > 75日線 > 200日線）が、基準日まで何営業日続いているか。
-      上昇の並びだけ数え、逆の並び（下降パーフェクトオーダー）は数えない。0 はその並びではない。
-      220営業日分（1年弱）の株価がない銘柄は空欄。
+    explanation: "終値の移動平均線が「25日＞75日＞200日」の上昇順に何営業日連続で並んでいるかを示す。この並びの時だけ1以上、それ以外は0になる。220日以上の株価データがある銘柄に数値が入り、未満は空欄になる。"
     spec_notes:
       - 既定では隠れている列。列パネルで追加すると同じツールチップを出す。
   - id: price_change_pct
@@ -396,9 +362,7 @@ entries:
     default_visible: false
     current: {table: "騰落率(%)", chart_legend: null, chart_hover: null}
     proposed: {table: "前日比(%)", chart_legend: null, chart_hover: null}
-    explanation: >
-      前営業日の終値に対する基準日終値の変化率。+3.0 なら前営業日より 3% 高い。
-      この列だけ値が%で、指数比の小数（0.1＝10%分）とは単位が違う。指数との比較は含まない。
+    explanation: "前営業日の終値と比べた、この銘柄単体の当日騰落率を%表示で示す。+3.0なら3%高、-3.0なら3%安を表す。"
     spec_notes:
       - 表示は小数1桁。
       - 既定では隠れている列。列パネルで追加すると同じツールチップを出す。
@@ -412,9 +376,7 @@ entries:
     default_visible: false
     current: {table: 売買代金MA比, chart_legend: null, chart_hover: null}
     proposed: {table: 売買代金倍率, chart_legend: null, chart_hover: null}
-    explanation: >
-      基準日の売買代金が、この銘柄の直近60営業日平均の何倍か。1.0 が普段どおり、3.0 なら普段の3倍、0.5 なら半分。
-      「売買代金Z」と同じく普段と比べる値だが、こちらは倍率で、Zは珍しさの度合い。
+    explanation: "当日の売買代金が、この銘柄の過去60日平均の何倍かを単純な倍率で示す。1.0が普段並み、3.0なら平均の3倍の商いを表す。"
     spec_notes:
       - 表示は小数1桁。現行表示では 1 倍超にも正符号が付くが、増分ではなく倍率。
       - 既定では隠れている列。列パネルで追加すると同じツールチップを出す。
@@ -428,9 +390,7 @@ entries:
     default_visible: true
     current: {table: 日付, chart_legend: null, chart_hover: null}
     proposed: {table: 基準日, chart_legend: null, chart_hover: null}
-    explanation: >
-      表とグラフがそろえている営業日。画面のすべての数値は、この日の終値までのデータで計算している。
-      「最終更新」はデータが確定した時刻で、基準日とは別。
+    explanation: "表やグラフの全数値をそろえている取引日を示す。この日の終値までの相場データで各指標を計算している。"
     spec_notes:
       - 日付プルダウン。date 列は表に出さない。
   - id: benchmark
@@ -443,10 +403,7 @@ entries:
     default_visible: true
     current: {table: ベンチ, chart_legend: null, chart_hover: null}
     proposed: {table: 比較指数, chart_legend: null, chart_hover: null}
-    explanation: >
-      「指数比〜」が比べる相手。TOPIX（東証の幅広い銘柄の指数）か日経平均（代表的な225銘柄の指数）。
-      切り替えると指数比の列とグラフが入れ替わる。
-      売買代金Z、当日の値動き、前日比(%)、売買代金倍率、パーフェクトオーダー日数は変わらない。
+    explanation: "RSなどの比較相手にする市場指数（TOPIXまたは日経平均）を選ぶ。選んだ指数を基準に、RS系の各数値や除外条件が切り替わる。"
     spec_notes:
       - 束は比較指数ごとに別オブジェクト。同時表示はしない。
   - id: committed_at
@@ -459,7 +416,7 @@ entries:
     default_visible: true
     current: {table: 最終更新, chart_legend: null, chart_hover: null}
     proposed: {table: 最終更新, chart_legend: null, chart_hover: null}
-    explanation: いま見ているデータが確定した時刻（日本時間）。基準日そのものではない。
+    explanation: "画面に表示しているデータを確定・反映した日時（日本時間）を示す。最新の更新タイミングを確認できる。"
     spec_notes:
       - BFF が返す committed_at_utc を JST に直して表示する。
   - id: exclude_all_rs_negative
@@ -478,9 +435,7 @@ entries:
       table: 指数比がすべてマイナスの銘柄を除外（31・63・126・252日リターンと75日線の傾き）
       chart_legend: null
       chart_hover: null
-    explanation: >
-      指数比 31日・63日・126日・252日リターンと、指数比 75日線の傾きがすべてマイナスの銘柄を一覧から外す。
-      下げ相場でも、指数より下げ幅が小さい銘柄は残る。指数比の加速と売買代金Zは見ない。
+    explanation: "31・63・126・252日RSと75移動平均RSの5項目だけを対象に、すべてマイナスの銘柄を非表示にする。下げ相場でも指数より下げ幅が小さい銘柄は残る。"
     spec_notes:
       - 無料ロールでは無効。
   - id: core_universe
@@ -501,9 +456,7 @@ entries:
       chart_legend: null
       chart_hover: null
       also: [存在しないか、この画面の対象銘柄に含まれません]
-    explanation: >
-      この画面が扱う銘柄の範囲。国内株式のうち、上場して間もない銘柄（約1年分の株価がまだない）と、
-      売買代金が少なく取引が薄い銘柄を除いたもの。画面の数値はすべてこの範囲の中で計算している。
+    explanation: "約1年（252営業日）以上の株価データと一定の直近売買がある銘柄のみ対象。実在する上場銘柄でもETF・REIT・外国株や上場直後・売買の少ない銘柄は対象外。"
     spec_notes:
       - 表にも凡例にも出ない。検索で見つからないときの注記の中の用語ボタンで、ホバーすると解説を出す。
       - 注記の文は「存在しないか、この画面の対象銘柄に含まれません」。
@@ -518,7 +471,7 @@ entries:
     default_visible: true
     current: {table: 概要, chart_legend: null, chart_hover: null, also: ["概要（株探）"]}
     proposed: {table: 概要（株探）, chart_legend: null, chart_hover: null}
-    explanation: 株探（かぶたん）の銘柄概要ページを開く。
+    explanation: "選択中銘柄の株探「概要」ページを開く。"
     spec_notes:
       - 指標ではない。iframe が拒否されたら新しいタブで開く。
   - id: web_chart
@@ -531,7 +484,7 @@ entries:
     default_visible: true
     current: {table: チャート, chart_legend: null, chart_hover: null, also: ["チャート（株探）"]}
     proposed: {table: チャート（株探）, chart_legend: null, chart_hover: null}
-    explanation: 株探のチャートページを開く。この画面の指数比グラフとは別。
+    explanation: "選択中銘柄の株探「チャート」ページを開く。株探側の株価チャートを確認できる。"
     spec_notes: []
   - id: web_news
     group: web_tab
@@ -543,7 +496,7 @@ entries:
     default_visible: true
     current: {table: ニュース, chart_legend: null, chart_hover: null, also: ["ニュース（株探）"]}
     proposed: {table: ニュース（株探）, chart_legend: null, chart_hover: null}
-    explanation: 株探のニュース一覧を開く。表の「ニュース候補」（売買代金が急増した日の候補）とは別。
+    explanation: "選択中銘柄の株探「ニュース」ページを開く。株探に掲載されている関連ニュース一覧を確認できる。"
     spec_notes: []
   - id: web_news_candidates
     group: web_tab
@@ -555,7 +508,7 @@ entries:
     default_visible: true
     current: {table: ニュース候補, chart_legend: null, chart_hover: null}
     proposed: {table: ニュース候補, chart_legend: null, chart_hover: null}
-    explanation: 表の「ニュース候補」と同じ内容を、下段のタブで開く。
+    explanation: "選択中銘柄の売買代金異常に関わるニュース候補を表示する。値動きの背景を自分で調べるヒントとして使う。"
     spec_notes:
       - 見出しを10字に縮めた記事タブにも、表のニュース候補と同じ解説（event_news_bundle）を出す。
 
@@ -570,7 +523,7 @@ entries:
     default_visible: false
     current: {table: バフェットコード, chart_legend: null, chart_hover: null}
     proposed: {table: バフェットコード, chart_legend: null, chart_hover: null}
-    explanation: バフェットコードの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。
+    explanation: "選択中銘柄のバフェットコードのページを開く。"
     spec_notes:
       - 指標ではない。タブは既定でオフ。表示設定でオンにすると、タブのホバーでこの解説を出す。 iframe が拒否されたら新しいタブで開く。
   - id: web_minkabu
@@ -583,7 +536,7 @@ entries:
     default_visible: false
     current: {table: みんかぶ, chart_legend: null, chart_hover: null}
     proposed: {table: みんかぶ, chart_legend: null, chart_hover: null}
-    explanation: みんかぶの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。
+    explanation: "選択中銘柄のみんかぶのページを開く。"
     spec_notes:
       - 指標ではない。タブは既定でオフ。表示設定でオンにすると、タブのホバーでこの解説を出す。 iframe が拒否されたら新しいタブで開く。
   - id: web_yahoo
@@ -596,6 +549,6 @@ entries:
     default_visible: false
     current: {table: Yahoo!ファイナンス, chart_legend: null, chart_hover: null}
     proposed: {table: Yahoo!ファイナンス, chart_legend: null, chart_hover: null}
-    explanation: Yahoo!ファイナンスの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。
+    explanation: "選択中銘柄のYahoo!ファイナンスのページを開く。"
     spec_notes:
       - 指標ではない。タブは既定でオフ。表示設定でオンにすると、タブのホバーでこの解説を出す。 iframe が拒否されたら新しいタブで開く。

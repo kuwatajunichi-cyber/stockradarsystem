@@ -67,6 +67,9 @@ body:has(#login-shell:not([hidden])) { overflow: auto; }
 .bundle-notice p { margin:0; flex:0 1 auto; line-height:1.45; }
 #bundle-notice-dismiss { margin-left:auto; }
 .toolbar { display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center; padding:0.45rem 0.85rem; border-bottom:1px solid var(--border); flex: 0 0 auto; }
+.toolbar label { display:inline-flex; flex-direction:row; align-items:center; gap:0.4rem; white-space:nowrap; color:var(--muted); font-weight:600; }
+.toolbar label > span { flex:0 0 auto; }
+.toolbar wa-select { flex:0 0 auto; }
 .account-menu { margin-left:auto; flex:0 0 auto; }
 .account-icon { display:block; width:16px; height:16px; }
 #confirm-dialog::part(dialog) { max-width:22rem; }
@@ -273,7 +276,14 @@ tbody tr.selected:hover,
 tbody tr.selected.is-hover { background:var(--sel); }
 .side { display:flex; flex-direction:column; min-height:0; background:var(--surface-raised); }
 .chart-legend { display:flex; flex-wrap:wrap; gap:0.55rem; padding:0.4rem 0.55rem; border-bottom:1px solid var(--border); font-size:0.6875rem; background:var(--surface-raised); }
-.chart-legend span { display:inline-flex; align-items:center; gap:0.25rem; }
+.chart-legend span,
+.chart-legend button.legend-tip { display:inline-flex; align-items:center; gap:0.25rem; }
+.chart-legend button.legend-tip {
+  min-height:0; padding:0; border:0; background:transparent; box-shadow:none;
+  color:inherit; font:inherit; cursor:pointer;
+}
+.chart-legend button.legend-tip.is-off,
+.chart-legend [data-series-id].is-off { opacity:0.38; }
 .chart-legend i { width:12px; height:3px; display:inline-block; }
 .chart-legend i.rs-swatch { border-radius:1px; }
 #chart-host { flex:1; overflow:auto; padding:0.45rem; min-height:180px; background:var(--surface-raised); }
@@ -532,6 +542,15 @@ dialog.modal-dialog::backdrop {
 body.is-row-resizing { cursor: row-resize !important; user-select: none !important; }
 body.is-row-resizing iframe { pointer-events: none !important; }
 
+td.copy-cell { text-align:center; width:6.8rem; min-width:6.8rem; white-space:nowrap; }
+button.copy-research {
+  min-height:22px;
+  padding:0.1rem 0.45rem;
+  font-size:0.6875rem;
+  font-weight:650;
+  cursor:pointer;
+}
+button.copy-research.is-copied { color:var(--accent); border-color:var(--accent); }
 td.fav-cell { text-align:center; width:4.5rem; min-width:4.5rem; }
 button.fav-star {
   display:inline-flex; align-items:center; justify-content:center;

@@ -55,6 +55,12 @@ function wrapLegendItem(source, kit) {
   });
   lib.setAttribute("data-surface-legend", "");
   if (source.dataset.labelTip) lib.dataset.labelTip = source.dataset.labelTip;
+  if (source.dataset.seriesId) lib.dataset.seriesId = source.dataset.seriesId;
+  lib.setAttribute("role", "button");
+  lib.tabIndex = 0;
+  lib.setAttribute("aria-pressed", source.getAttribute("aria-pressed") || "true");
+  if (source.classList.contains("is-off")) lib.classList.add("is-off");
+  if (source.tagName === "BUTTON") source.tabIndex = -1;
   source.insertAdjacentElement("afterend", lib);
 }
 
@@ -62,7 +68,7 @@ function wrapLegend(kit) {
   const host = document.getElementById("chart-legend");
   if (!host) return;
   [...host.children].forEach((child) => {
-    if (child.tagName === "SPAN") wrapLegendItem(child, kit);
+    if (child.classList.contains("legend-tip")) wrapLegendItem(child, kit);
   });
 }
 

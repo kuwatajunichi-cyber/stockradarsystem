@@ -312,7 +312,7 @@ function wrapSplitter(kit) {
 
 function wrapChromeControl(el, kit) {
   if (!el || alreadyWrapped(el) || isParked(el) || isLibraryInnerControl(el)) return;
-  if (el.classList.contains("fav-star")) return;
+  if (el.classList.contains("fav-star") || el.classList.contains("copy-research") || el.classList.contains("legend-tip")) return;
   if (el.id === "boot-progress-bar") return;
   const tag = el.tagName.toLowerCase();
   if (tag === "button" || tag === "a") {

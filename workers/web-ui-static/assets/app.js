@@ -16,7 +16,7 @@
     { key: "rs252_topix", label: "252日RS", kind: "signed1", bench: true },
     { key: "rs_sma75_topix", label: "75移動平均RS", kind: "signed1", bench: true },
     { key: "event_news_bundle", label: "売買代金異常 要因ニュース候補", kind: "news_bundle" },
-    { key: "research_prompt_block", label: "調査用まとめ", kind: "text" },
+    { key: "research_prompt_block", label: "調査用まとめ", kind: "copy" },
   ];
 
   // Draw order = array order (back → front). Z bars first; RS lines by thickness.
@@ -32,130 +32,130 @@
     { id: "rs31", label: "31日RS", kind: "line", width: 1, alpha: 1.0 },
   ];
 
-  const LABEL_FAMILY_INDEX = "指数比 ＝ この銘柄のリターン − 比較指数のリターン（同じ期間、終値どうし）。 リターンは、その期間にどれだけ上がったかの割合で、下がればマイナス。 市場全体の動きを基準に、この銘柄の成績を比べる値。正なら指数より良く、負なら悪く、0 なら同じ。 割り算ではなく引き算なので、指数が下がった期間でも符号の意味は変わらない。 株価が下がっていても、指数より下げ幅が小さければ正になる。 +0.1 は10%分の差（指数 +5%・銘柄 +15% → +0.10。指数 −10%・銘柄 −4% → +0.06）。%表示ではない。";
+  const LABEL_FAMILY_INDEX = "株の騰落率−比較指数の騰落率。＋は指数より好調（下げ幅が小さい時も＋）、0は同等、−は不調。小数表示で+0.1は10%分の差。";
   const LABEL_TIPS = {
   "code": {
-    "text": "東証の4桁の証券コード。",
+    "text": "銘柄ごとの証券コードを示す。証券会社や他サイトで調べる際の検索キーとして使う。",
     "family": false
   },
   "name": {
-    "text": "銘柄の名称。",
+    "text": "上場企業の名称を示す。証券コードとあわせて銘柄を確認する。",
     "family": false
   },
   "favorite": {
-    "text": "自分で保存したお気に入りリストに、この銘柄が入っているかどうか。 チップはリストの印で、強い・弱いを表す指標ではない。",
+    "text": "自分のお気に入りリストへの登録状況を示す。表示されるマークは自分で分けたリストの目印として使う。",
     "family": false
   },
   "price_text": {
-    "text": "基準日の始値・高値・安値・終値から、その日の値動きの形を短い言葉で表したもの。 陽線（終値が始値より高い）、陰線（その逆）、上ヒゲ・下ヒゲ（一時的に大きく動いて戻した）、 上窓・下窓（前日の値幅から離れて始まった）、S高・S安（ストップ高・ストップ安。1日の値幅制限に達した疑い）など。",
+    "text": "基準日当日のローソク足の特徴を短い言葉で要約する。陽線・陰線、上ヒゲ・下ヒゲ、窓、ストップ高・安など値動きの形を素早く把握できる。",
     "family": false
   },
   "z_turnover_60": {
-    "text": "基準日の売買代金（終値×出来高）が、この銘柄の普段（直近60営業日）と比べてどれだけ珍しい多さかを表す値。 ズレは標準偏差を1として測る。学校の偏差値と同じ考え方で、偏差値＝50＋10×Z。 0 が普段どおり、+1 でやや多め、+2 以上は普段ほとんど見ない多さ、負は普段より少ない。 株価ではなく売買代金のZ。「売買代金倍率」（普段の何倍か）とは別。",
+    "text": "当日の売買代金（終値×出来高）が、この銘柄の過去60日の普段のブレも踏まえてどれだけ珍しい水準かを示す。0が普段並み、+2はかなり珍しい大商い（偏差値70相当）、マイナスは閑散を表す。",
     "family": false
   },
   "rs_acceleration_zscore": {
-    "text": "「指数比の加速」が、この銘柄の普段（直近60営業日）と比べてどれだけ珍しい大きさかを表す値。 売買代金Zと同じ物差しで、0 が普段どおり、+2 以上は普段ほとんど見ない強い加速、−2 以下はその逆（偏差値＝50＋10×Z）。 加速そのものの大きさではないので、加速が小さくても、この銘柄の普段がもっと小さければ大きな値になる。",
+    "text": "「RSの加速」がこの銘柄の過去60日の普段のブレも踏まえてどれだけ珍しい変化かを示す。売買代金異常と同じ目盛りで0が普段並み、+2はかなり珍しい加速（偏差値70相当）、マイナスは減速側を表す。",
     "family": false
   },
   "rs_acceleration": {
-    "text": "「指数比 31日リターン」−「指数比 252日リターン」。直近約1か月半の指数比が、過去1年の指数比よりどれだけ高いか。 正なら、最近のほうが指数に対して勢いがある（例: 1年では指数に負けていたが、直近は勝っている）。負ならその逆。 グラフの線の傾きのことではない。「指数比の加速Z」（普段と比べた珍しさ）とも別。",
+    "text": "31日RSから252日RSを引いた値（小数表示）を示す。プラスは1年水準より直近のRSが高い状態、マイナスはその逆を表す。直近と1年の指数比の差から、足元の勢いの変化を読む。",
     "family": false
   },
   "rs31": {
-    "text": "31営業日（約1か月半）のリターンの指数比。",
+    "text": "直近31営業日（約1.5か月）の終値同士で比較する。足元の勢いを指数比で読む。",
     "family": true
   },
   "rs63": {
-    "text": "63営業日（約3か月）のリターンの指数比。",
+    "text": "直近63営業日（約3か月）の終値同士で比較する。四半期ほどの強弱を指数比で読む。",
     "family": true
   },
   "rs126": {
-    "text": "126営業日（約半年）のリターンの指数比。",
+    "text": "直近126営業日（約半年）の終値同士で比較する。半年スパンの中期的な強弱を読む。",
     "family": true
   },
   "rs252": {
-    "text": "252営業日（約1年）のリターンの指数比。「指数比の加速」は、指数比 31日リターンからこの値を引いた差。",
+    "text": "直近252営業日（約1年）の終値同士で比較する。1年を通じた長期の強弱を読む。",
     "family": true
   },
   "rs_sma75": {
-    "text": "この銘柄と比較指数それぞれの「75日線」（直近75営業日の終値の平均をつないだ線）が、31営業日でどれだけ上がったかの割合の差。 終値の代わりに、日々の上下をならした線で比べるので、流れとしてどちらが強いかが出る。 単位は指数比 31日リターンと同じで、1日あたりの傾きではない。指数比を75日で平均した線でも、75日リターンでもない。",
+    "text": "株と指数の75日移動平均を先に求め、それぞれの31日騰落率の差を算出する。日々のブレを抑えた中期基調を読む。",
     "family": true
   },
   "event_news_bundle": {
-    "text": "売買代金が急増した日に関係しそうなニュースの候補（最大3件）。原因と断定したものではない。 材料が見つからないときは「材料不明・需給起因疑い」などの文になる。",
+    "text": "売買代金が急増した日の背景を調べるヒントとして、関連しそうなニュース候補を最大3件表示する。自分で要因を確かめる出発点として使う。",
     "family": false
   },
   "research_prompt_block": {
-    "text": "この銘柄の基本情報（基準日・コード・銘柄名）と、当日の売買代金・値動きの指標を1行のテキストにまとめたもの。 自分で調べるときや AI に質問するときに、そのまま貼り付けて使える。結論は含まない。",
+    "text": "この銘柄の主要データと事実だけを1行にまとめたテキストをコピーする。メモに貼って自分で調べたり、AIに質問する際の材料として使える。",
     "family": false
   },
   "beta_adjusted_rs": {
-    "text": "1年（252営業日）のリターンから、「この銘柄が指数にどれだけ連動して動くか」（β、ベータ）×「指数のリターン」を引いた値。 βが1.5なら、指数が1%動くとこの銘柄は平均1.5%動くという意味。 指数比 252日リターンは連動の強さを1とみなして引くのに対し、こちらは銘柄ごとの連動の強さを考慮する。 正なら、指数に連動して動いた分を除いても上がっている。",
+    "text": "1年騰落率から「β×指数の騰落率」を引いた値（小数表示）を示す。βは指数1%変動時の株の動きやすさ（1.5なら1.5%）を表す。銘柄ごとの市場連動分を差し引いた1年の強弱を読み、プラスは連動分以上に好調、マイナスは弱めになる。",
     "family": false
   },
   "information_ratio": {
-    "text": "直近63営業日（約3か月）について、毎日の「この銘柄の前日比 − 比較指数の前日比」の平均を、そのばらつき（標準偏差）で割った値。 指数を上回る日が安定して続くほど正に大きく、下回る日が続くほど負に大きい。 日によってまちまちだと、平均が同じでも絶対値は小さくなる。 %でも倍率でもなく、指数比 63日リターンとは別の量。専門用語では情報比率。",
+    "text": "過去63営業日の「株の日次騰落率−指数の日次騰落率」の平均を日々のばらつきで割った値を示す。振れが小さく安定して指数を上回るほど大きなプラス、下回るほどマイナスになる。",
     "family": false
   },
   "perfect_order_days": {
-    "text": "終値の25日・75日・200日移動平均線が、短い線ほど上に並んだ状態（25日線 > 75日線 > 200日線）が、基準日まで何営業日続いているか。 上昇の並びだけ数え、逆の並び（下降パーフェクトオーダー）は数えない。0 はその並びではない。 220営業日分（1年弱）の株価がない銘柄は空欄。",
+    "text": "終値の移動平均線が「25日＞75日＞200日」の上昇順に何営業日連続で並んでいるかを示す。この並びの時だけ1以上、それ以外は0になる。220日以上の株価データがある銘柄に数値が入り、未満は空欄になる。",
     "family": false
   },
   "price_change_pct": {
-    "text": "前営業日の終値に対する基準日終値の変化率。+3.0 なら前営業日より 3% 高い。 この列だけ値が%で、指数比の小数（0.1＝10%分）とは単位が違う。指数との比較は含まない。",
+    "text": "前営業日の終値と比べた、この銘柄単体の当日騰落率を%表示で示す。+3.0なら3%高、-3.0なら3%安を表す。",
     "family": false
   },
   "turnover_ma_ratio_60": {
-    "text": "基準日の売買代金が、この銘柄の直近60営業日平均の何倍か。1.0 が普段どおり、3.0 なら普段の3倍、0.5 なら半分。 「売買代金Z」と同じく普段と比べる値だが、こちらは倍率で、Zは珍しさの度合い。",
+    "text": "当日の売買代金が、この銘柄の過去60日平均の何倍かを単純な倍率で示す。1.0が普段並み、3.0なら平均の3倍の商いを表す。",
     "family": false
   },
   "as_of": {
-    "text": "表とグラフがそろえている営業日。画面のすべての数値は、この日の終値までのデータで計算している。 「最終更新」はデータが確定した時刻で、基準日とは別。",
+    "text": "表やグラフの全数値をそろえている取引日を示す。この日の終値までの相場データで各指標を計算している。",
     "family": false
   },
   "benchmark": {
-    "text": "「指数比〜」が比べる相手。TOPIX（東証の幅広い銘柄の指数）か日経平均（代表的な225銘柄の指数）。 切り替えると指数比の列とグラフが入れ替わる。 売買代金Z、当日の値動き、前日比(%)、売買代金倍率、パーフェクトオーダー日数は変わらない。",
+    "text": "RSなどの比較相手にする市場指数（TOPIXまたは日経平均）を選ぶ。選んだ指数を基準に、RS系の各数値や除外条件が切り替わる。",
     "family": false
   },
   "committed_at": {
-    "text": "いま見ているデータが確定した時刻（日本時間）。基準日そのものではない。",
+    "text": "画面に表示しているデータを確定・反映した日時（日本時間）を示す。最新の更新タイミングを確認できる。",
     "family": false
   },
   "exclude_all_rs_negative": {
-    "text": "指数比 31日・63日・126日・252日リターンと、指数比 75日線の傾きがすべてマイナスの銘柄を一覧から外す。 下げ相場でも、指数より下げ幅が小さい銘柄は残る。指数比の加速と売買代金Zは見ない。",
+    "text": "31・63・126・252日RSと75移動平均RSの5項目だけを対象に、すべてマイナスの銘柄を非表示にする。下げ相場でも指数より下げ幅が小さい銘柄は残る。",
     "family": false
   },
   "core_universe": {
-    "text": "この画面が扱う銘柄の範囲。国内株式のうち、上場して間もない銘柄（約1年分の株価がまだない）と、 売買代金が少なく取引が薄い銘柄を除いたもの。画面の数値はすべてこの範囲の中で計算している。",
+    "text": "約1年（252営業日）以上の株価データと一定の直近売買がある銘柄のみ対象。実在する上場銘柄でもETF・REIT・外国株や上場直後・売買の少ない銘柄は対象外。",
     "family": false
   },
   "web_overview": {
-    "text": "株探（かぶたん）の銘柄概要ページを開く。",
+    "text": "選択中銘柄の株探「概要」ページを開く。",
     "family": false
   },
   "web_chart": {
-    "text": "株探のチャートページを開く。この画面の指数比グラフとは別。",
+    "text": "選択中銘柄の株探「チャート」ページを開く。株探側の株価チャートを確認できる。",
     "family": false
   },
   "web_news": {
-    "text": "株探のニュース一覧を開く。表の「ニュース候補」（売買代金が急増した日の候補）とは別。",
+    "text": "選択中銘柄の株探「ニュース」ページを開く。株探に掲載されている関連ニュース一覧を確認できる。",
     "family": false
   },
   "web_news_candidates": {
-    "text": "表の「ニュース候補」と同じ内容を、下段のタブで開く。",
+    "text": "選択中銘柄の売買代金異常に関わるニュース候補を表示する。値動きの背景を自分で調べるヒントとして使う。",
     "family": false
   },
   "web_buffett": {
-    "text": "バフェットコードの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。",
+    "text": "選択中銘柄のバフェットコードのページを開く。",
     "family": false
   },
   "web_minkabu": {
-    "text": "みんかぶの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。",
+    "text": "選択中銘柄のみんかぶのページを開く。",
     "family": false
   },
   "web_yahoo": {
-    "text": "Yahoo!ファイナンスの銘柄ページを開く。この画面のグラフや、表のニュース候補とは別のサイト。",
+    "text": "選択中銘柄のYahoo!ファイナンスのページを開く。",
     "family": false
   }
 };
@@ -347,6 +347,7 @@
     favModalListId: null,
     favOnly: false,
     excludeAllRsNeg: false,
+    hiddenChartSeries: {},
     sortKey: "z_turnover_60",
     sortDir: "desc",
     colFilters: {},
@@ -364,6 +365,8 @@
     chartObserver: null,
     kabutanMode: "overview",
     kabutanTimer: null,
+    kabutanShownKey: null,
+    otherShownKey: null,
     rowObserver: null,
     dataUpdatedAt: null,
     seenBundleKey: "",
@@ -1302,7 +1305,7 @@
     return half.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
   }
 
-  const CORE_UNIVERSE_TIP = "この画面が扱う銘柄の範囲。国内株式のうち、上場して間もない銘柄（約1年分の株価がまだない）と、 売買代金が少なく取引が薄い銘柄を除いたもの。画面の数値はすべてこの範囲の中で計算している。";
+  const CORE_UNIVERSE_TIP = "約1年（252営業日）以上の株価データと一定の直近売買がある銘柄のみ対象。実在する上場銘柄でもETF・REIT・外国株や上場直後・売買の少ない銘柄は対象外。";
 
   function coreUniverseTermHtml() {
     return (
@@ -2601,8 +2604,9 @@
       dragging = false;
       split.classList.remove("dragging");
       document.body.classList.remove("is-row-resizing");
-      const frame = $("kabutan-frame");
-      if (frame) frame.style.pointerEvents = "";
+      document.querySelectorAll("#kabutan-stage iframe").forEach((frame) => {
+        frame.style.pointerEvents = "";
+      });
       const val = getComputedStyle(left).getPropertyValue("--kabutan-h").trim();
       if (val) localStorage.setItem(KEY, val);
     }
@@ -2612,8 +2616,9 @@
       dragging = true;
       split.classList.add("dragging");
       document.body.classList.add("is-row-resizing");
-      const frame = $("kabutan-frame");
-      if (frame) frame.style.pointerEvents = "none";
+      document.querySelectorAll("#kabutan-stage iframe").forEach((frame) => {
+        frame.style.pointerEvents = "none";
+      });
       try { split.setPointerCapture(ev.pointerId); } catch (_) {}
       setKabutanHeight(ev.clientY);
     });
@@ -2673,6 +2678,52 @@
     });
   }
 
+  function seriesIsVisible(id) {
+    return !(state.hiddenChartSeries && state.hiddenChartSeries[id]);
+  }
+
+  function syncLegendPressed() {
+    const host = $("chart-legend");
+    if (!host) return;
+    host.querySelectorAll("[data-series-id]").forEach((chip) => {
+      const on = seriesIsVisible(chip.dataset.seriesId);
+      chip.setAttribute("aria-pressed", on ? "true" : "false");
+      chip.classList.toggle("is-off", !on);
+    });
+  }
+
+  function redrawChartCanvases() {
+    document.querySelectorAll("#chart-host canvas").forEach((canvas) => {
+      if (!canvas._chartDates || !canvas._chartSeries) return;
+      drawChart(canvas, canvas._chartDates, canvas._chartSeries, canvas._chartHover, canvas._chartYShift || 0);
+    });
+  }
+
+  function toggleChartSeries(id) {
+    if (!SERIES_META.some((s) => s.id === id)) return;
+    state.hiddenChartSeries[id] = seriesIsVisible(id);
+    syncLegendPressed();
+    redrawChartCanvases();
+  }
+
+  function bindLegendToggle() {
+    const host = $("chart-legend");
+    if (!host || host.dataset.toggleBound === "1") return;
+    host.dataset.toggleBound = "1";
+    host.addEventListener("click", (ev) => {
+      const chip = ev.target.closest("[data-series-id]");
+      if (!chip || !host.contains(chip)) return;
+      toggleChartSeries(chip.dataset.seriesId);
+    });
+    host.addEventListener("keydown", (ev) => {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      const chip = ev.target.closest("[data-series-id]");
+      if (!chip || !host.contains(chip) || chip.tagName === "BUTTON") return;
+      ev.preventDefault();
+      toggleChartSeries(chip.dataset.seriesId);
+    });
+  }
+
   function renderLegend() {
     const host = $("chart-legend");
     host.innerHTML = "";
@@ -2689,8 +2740,14 @@
           "background:linear-gradient(90deg,rgba(" + RS_NEG + "," + a + ") 50%,rgba(" + RS_POS + "," + a + ") 50%);" +
           "height:" + Math.max(2, Math.min(10, s.width / 2)) + "px";
       }
-      const wrap = document.createElement("span");
+      const wrap = document.createElement("button");
+      wrap.type = "button";
       wrap.className = "legend-tip";
+      wrap.dataset.seriesId = s.id;
+      const on = seriesIsVisible(s.id);
+      wrap.setAttribute("aria-pressed", on ? "true" : "false");
+      wrap.setAttribute("aria-label", s.label + "の表示切替");
+      if (!on) wrap.classList.add("is-off");
       const tipId = SERIES_LABEL_IDS[s.id] || "";
       if (tipId) wrap.dataset.labelTip = tipId;
       if (ui && ui.tag) {
@@ -2708,6 +2765,7 @@
       }
       host.appendChild(wrap);
     });
+    bindLegendToggle();
   }
 
   function stickyColClass(k) {
@@ -2741,6 +2799,7 @@
     if (def.kind === "signed1" || def.kind === "int") classes.push("num");
     if (def.kind === "news_bundle") classes.push("news-bundle");
     if (def.kind === "favorite") classes.push("fav-cell");
+    if (def.kind === "copy") classes.push("copy-cell");
     let inner = cellHtml(row, k);
     if (def.kind === "signed1" && inner) {
       const raw = row[mapKey(k)];
@@ -2788,6 +2847,13 @@
         const btn = star.closest ? (star.matches("button.fav-star") ? star : star.querySelector("button.fav-star")) : star;
         const code = btn && btn.dataset ? btn.dataset.favCode : null;
         if (code) openFavFlyout(btn, code);
+        return;
+      }
+      const copyBtn = ev.target.closest("button.copy-research");
+      if (copyBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        copyResearchBlock(copyBtn);
         return;
       }
       if (ev.target.closest("a")) return;
@@ -2862,6 +2928,81 @@
     return escapeHtml(split.left) + '<span class="name-break">' + escapeHtml(split.right) + "</span>";
   }
 
+  function researchCopyText(row) {
+    const raw = row && row.research_prompt_block;
+    if (raw == null) return "";
+    return String(raw).trim();
+  }
+
+  function researchCopyButtonHtml(row) {
+    const text = researchCopyText(row);
+    if (!text) return "";
+    const code = String(row.code).padStart(4, "0");
+    return (
+      '<button type="button" class="copy-research" data-copy-code="' +
+      escapeHtml(code) +
+      '" aria-label="調査用まとめをコピー">コピー</button>'
+    );
+  }
+
+  function copyTextFallback(text) {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.top = "0";
+    area.style.left = "0";
+    area.style.width = "1px";
+    area.style.height = "1px";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, area.value.length);
+    let ok = false;
+    try {
+      ok = document.execCommand("copy");
+    } finally {
+      area.remove();
+    }
+    if (!ok) throw new Error("copy failed");
+  }
+
+  function writeClipboardText(text) {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text).catch(() => {
+        copyTextFallback(text);
+      });
+    }
+    copyTextFallback(text);
+    return Promise.resolve();
+  }
+
+  function markCopyButton(btn, label) {
+    if (!btn || !btn.isConnected) return;
+    btn.textContent = label;
+    btn.classList.toggle("is-copied", label === "コピー済み");
+    window.setTimeout(() => {
+      if (!btn.isConnected) return;
+      btn.textContent = "コピー";
+      btn.classList.remove("is-copied");
+    }, 1400);
+  }
+
+  function copyResearchBlock(btn) {
+    const code = btn && btn.dataset ? btn.dataset.copyCode : "";
+    const row = findRowByCode(code);
+    const text = researchCopyText(row);
+    if (!text) {
+      markCopyButton(btn, "コピー失敗");
+      return;
+    }
+    writeClipboardText(text).then(
+      () => markCopyButton(btn, "コピー済み"),
+      () => markCopyButton(btn, "コピー失敗"),
+    );
+  }
+
   function cellHtml(row, baseKey) {
     const key = mapKey(baseKey);
     const def = state.colDefs[baseKey] || { kind: "text" };
@@ -2905,6 +3046,7 @@
         .join("");
     }
     if (baseKey === "price_text") return escapeHtml(displayPriceText(row));
+    if (def.kind === "copy") return researchCopyButtonHtml(row);
     const v = row[key];
     if (baseKey === "name") return v == null ? "" : nameCellHtml(v);
     if (def.kind === "link") {
@@ -3306,6 +3448,7 @@
     ctx.rect(padL, padT, plotW, plotH);
     ctx.clip();
     SERIES_META.forEach((s) => {
+      if (!seriesIsVisible(s.id)) return;
       const arr = seriesMap[s.id] || [];
       if (s.kind === "bar") {
         drawZBars(ctx, arr, xAt, yAt, n, zBarW, dpr);
@@ -3322,6 +3465,7 @@
     // Overflow edge markers. Width = RS31. Color = RS green/red, or Z color if only Z overflows.
     let topRs = false, topZ = false, botRs = false, botZ = false;
     SERIES_META.forEach((s) => {
+      if (!seriesIsVisible(s.id)) return;
       const arr = seriesMap[s.id] || [];
       for (let i = 0; i < arr.length; i++) {
         const raw = arr[i];
@@ -3702,6 +3846,9 @@
     };
     const hoverEl = card.querySelector(".hover, [data-chart-hover]");
     canvas._hoverIndex = latestChartIndex(dates);
+    canvas._chartDates = dates;
+    canvas._chartSeries = seriesMap;
+    canvas._chartHover = hoverEl;
     fillChartHoverTable(hoverEl, dates, seriesMap, canvas._hoverIndex);
     drawChart(canvas, dates, seriesMap, hoverEl, 0);
     bindChartPan(canvas, dates, seriesMap, hoverEl);
@@ -4106,25 +4253,32 @@
   }
 
   function showWebEmpty() {
-    const frame = $("kabutan-frame");
+    const kabutan = $("kabutan-frame");
+    const other = $("embed-frame");
     const empty = $("kabutan-empty");
     const blocked = $("kabutan-blocked");
     if (state.kabutanTimer) {
       clearTimeout(state.kabutanTimer);
       state.kabutanTimer = null;
     }
-    if (frame) {
-      frame.src = "about:blank";
-      frame.classList.add("is-empty");
-      frame.classList.remove("is-blocked");
+    if (kabutan) {
+      kabutan.classList.add("is-empty");
+      kabutan.classList.remove("is-blocked");
     }
+    if (other) {
+      other.src = "about:blank";
+      other.classList.add("is-empty");
+      other.classList.remove("is-blocked");
+    }
+    state.otherShownKey = null;
     if (empty) empty.classList.remove("hidden");
     if (blocked) blocked.classList.add("hidden");
     setOpenTabVisible(null);
   }
 
   function showWebBlocked(url, reason) {
-    const frame = $("kabutan-frame");
+    const kabutan = $("kabutan-frame");
+    const other = $("embed-frame");
     const empty = $("kabutan-empty");
     const blocked = $("kabutan-blocked");
     const reasonEl = $("kabutan-blocked-reason");
@@ -4136,23 +4290,34 @@
       openBtn.href = url || "#";
       openBtn.classList.toggle("hidden", !url);
     }
-    if (frame) {
-      frame.src = "about:blank";
-      frame.classList.add("is-blocked");
-      frame.classList.remove("is-empty");
+    if (kabutan) {
+      kabutan.classList.add("is-blocked");
+      kabutan.classList.remove("is-empty");
     }
+    if (other) {
+      other.src = "about:blank";
+      other.classList.add("is-blocked");
+      other.classList.remove("is-empty");
+    }
+    state.otherShownKey = null;
     setOpenTabVisible(url);
   }
 
   function showWebFrame(url) {
-    const frame = $("kabutan-frame");
+    const kabutan = $("kabutan-frame");
+    const other = $("embed-frame");
     const empty = $("kabutan-empty");
     const blocked = $("kabutan-blocked");
+    const useKabutan = isKabutanEmbedUrl(url);
     if (empty) empty.classList.add("hidden");
     if (blocked) blocked.classList.add("hidden");
-    if (frame) {
-      frame.classList.remove("is-empty");
-      frame.classList.remove("is-blocked");
+    if (kabutan) {
+      kabutan.classList.toggle("is-empty", !useKabutan);
+      kabutan.classList.remove("is-blocked");
+    }
+    if (other) {
+      other.classList.toggle("is-empty", useKabutan);
+      other.classList.remove("is-blocked");
     }
     setOpenTabVisible(url);
   }
@@ -4192,8 +4357,8 @@
     if (activePanel) host.setAttribute("active", activePanel);
   }
 
-  // 株探のページ先頭はバナー広告とパンくず。本文の #container はその直下。
-  // 別オリジンのため iframe の scrollTop は触れない。フラグメントで初期位置だけ合わせる。
+  // 株探の先頭はサイト全体の見出しとパンくず。銘柄本文は #container。
+  // 既存のフラグメントはそのまま残す。同じパスと銘柄への再代入は assignFrameOnce が止める。
   function kabutanEmbedUrl(url) {
     try {
       const parsed = new URL(url);
@@ -4205,6 +4370,38 @@
     } catch (err) {
       return url;
     }
+  }
+
+  function isKabutanEmbedUrl(url) {
+    try {
+      const host = new URL(url).hostname.toLowerCase();
+      return host === "kabutan.jp" || host === "www.kabutan.jp";
+    } catch (err) {
+      return false;
+    }
+  }
+
+  // 株探の確認は、枠を作り直すと同じ確認がもう一度出る。
+  // 同じパスと銘柄コードへは一度だけ src を入れる。確認中の再読込も別タブにも切り替えない。
+  function embedDestinationKey(url) {
+    try {
+      const parsed = new URL(url);
+      parsed.hash = "";
+      if (isKabutanEmbedUrl(parsed.href)) {
+        const code = (parsed.searchParams.get("code") || "").toUpperCase();
+        return "kabutan:" + parsed.pathname + "?code=" + code;
+      }
+      return "other:" + parsed.origin + parsed.pathname + parsed.search;
+    } catch (err) {
+      return String(url || "");
+    }
+  }
+
+  function assignFrameOnce(frame, url, keyName) {
+    const key = embedDestinationKey(url);
+    if (state[keyName] === key) return;
+    state[keyName] = key;
+    frame.src = url;
   }
 
   function applyKabutanUrl(row, mode) {
@@ -4219,20 +4416,9 @@
     } else if (!url) {
       url = kabutanUrl(row, "overview");
     }
-    const frame = $("kabutan-frame");
     if (!url) {
       showWebBlocked(null, "\u8868\u793a\u3067\u304d\u308b URL \u304c\u3042\u308a\u307e\u305b\u3093\u3002");
       return;
-    }
-
-    const isCand = String(m).startsWith("cand:");
-    if (isCand) {
-      frame.removeAttribute("sandbox");
-    } else {
-      frame.setAttribute(
-        "sandbox",
-        "allow-scripts allow-same-origin allow-popups allow-forms allow-popups-to-escape-sandbox"
-      );
     }
 
     if (isLikelyUnframeable(url)) {
@@ -4245,10 +4431,12 @@
 
     showWebFrame(url);
     if (state.kabutanTimer) clearTimeout(state.kabutanTimer);
-    frame.src = "about:blank";
-    setTimeout(() => {
-      frame.src = kabutanEmbedUrl(url);
-    }, 0);
+    const embedUrl = kabutanEmbedUrl(url);
+    if (isKabutanEmbedUrl(embedUrl)) {
+      assignFrameOnce($("kabutan-frame"), embedUrl, "kabutanShownKey");
+      return;
+    }
+    assignFrameOnce($("embed-frame"), embedUrl, "otherShownKey");
   }
 
 
