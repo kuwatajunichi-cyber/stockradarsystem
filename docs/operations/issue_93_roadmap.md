@@ -108,7 +108,7 @@ AC-1,5,6,7,10 完了。AC-9→Phase5。AC-2,3,4,8 部分。Phase 4 後監査の 
 Worker deploy gate, migration 記録, artifact_index.created_at_utc, contract stage dict。
 
 ## 改訂履歴
-2026-12-30 web-ui-static を再 deploy（基準日と比較指数のラベルを選択欄の左へ。調査用まとめをコピーボタンへ。グラフ凡例チップで系列の表示切替。短縮済みツールチップは維持）。Version 74731125。index.html / app.js / styles.css / chrome.css。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
+2026-12-30 web-ui-static を再 deploy（基準日と比較指数のラベルを選択欄の左へ。調査用まとめをコピーボタンへ。グラフ凡例チップで系列の表示切替。短縮済みツールチップは維持）。Version 74731125。index.html / app.js / styles.css / chrome.css。PR #188 を main へ merge（af3fa1bc）。main の Test は Pass（run 52558081080）。BFF 38f19b12 と dispatcher は未変更。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-12-29 web-ui-static を再 deploy（解説ツールチップを採用文案へ短縮。対象銘柄は指定の78字）。Version 403b0a64。app.js のみ。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-11-30 web-ui-static を再 deploy（株探埋め込みの初期位置を #container に戻し、見出しとパンくずの下から表示する。同じパスと銘柄コードへの再遷移はしない）。Version 08ccbe23。secret put 後の現行デプロイは d2fddd06。app.js のみ。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-11-30 web-ui-static を再 deploy（株探の枠は sandbox せず、同じパスと銘柄コードへは一度だけ遷移する。確認の再表示を別タブで終わらせない）。Version 7febb367。secret put 後の現行デプロイは c678eba9。index.html と app.js。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。

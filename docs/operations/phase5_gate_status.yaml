@@ -1,11 +1,13 @@
 schema_version: 1
 phase: '5'
-last_updated_utc: '2026-12-30T00:52:39+09:00'
+last_updated_utc: '2026-12-30T01:01:11+09:00'
 overall_status: in_progress
 implementation_snapshot:
-  local_worktree_has_unmerged_changes: true
-  note: 'Deployed web-ui-static 74731125 (toolbar labels sit left of the selectors, research summary is a copy button, chart legend chips toggle series visibility; shortened tooltips remain). index.html, app.js, styles.css, and chrome.css. web-ui-bff 38f19b12 unchanged. github-cron-dispatcher not deployed. workers_dev true. local unmerged. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
+  local_worktree_has_unmerged_changes: false
+  note: 'Merged PR 188 at af3fa1b. Main Test Pass run 52558081080. Deployed web-ui-static 74731125 (toolbar labels sit left of the selectors, research summary is a copy button, chart legend chips toggle series visibility; shortened tooltips remain). index.html, app.js, styles.css, and chrome.css. web-ui-bff 38f19b12 unchanged. github-cron-dispatcher not deployed. workers_dev true. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 correction_log:
+- at_utc: '2026-12-30T01:01:11+09:00'
+  reason: 'Merged PR 188 at af3fa1b. Main Test Pass run https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52558081080. Deployed web-ui-static 74731125 remains current. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-12-30T00:52:39+09:00'
   reason: 'Deployed web-ui-static 74731125 (toolbar labels sit left of the selectors, research summary is a copy button, chart legend chips toggle series visibility; shortened tooltips remain). index.html, app.js, styles.css, and chrome.css. web-ui-bff 38f19b12 unchanged. github-cron-dispatcher not deployed. workers_dev true. local unmerged. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-12-29T23:37:58+09:00'
