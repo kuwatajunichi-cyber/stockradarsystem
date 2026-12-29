@@ -375,7 +375,7 @@ html[data-surface-library]:not([data-surface-library="webawesome"]) label.filter
   background: var(--surface-raised);
 }
 
-html[data-surface-library]:not([data-surface-library="webawesome"]) button:not(.fav-star),
+html[data-surface-library]:not([data-surface-library="webawesome"]) button:not(.fav-star):not(.copy-research):not(.legend-tip),
 html[data-surface-library]:not([data-surface-library="webawesome"]) select,
 html[data-surface-library]:not([data-surface-library="webawesome"]) input:not([type="checkbox"]),
 html[data-surface-library]:not([data-surface-library="webawesome"]) .kabutan-blocked-btn {
@@ -489,7 +489,11 @@ html[data-surface-library] .chart-card[data-surface-wrapped].selected.is-hover {
 
 #chart-legend [data-surface-legend] {
   pointer-events: auto;
-  cursor: help;
+  cursor: pointer;
+}
+
+#chart-legend [data-surface-legend].is-off {
+  opacity: 0.38;
 }
 
 #chart-legend [data-surface-legend] i {

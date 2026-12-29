@@ -118,8 +118,21 @@ body {
 }
 
 .toolbar label {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
   color: var(--muted);
   font-weight: 600;
+}
+
+.toolbar label > span {
+  flex: 0 0 auto;
+}
+
+.toolbar wa-select {
+  flex: 0 0 auto;
 }
 
 button,
@@ -465,6 +478,22 @@ td a {
 
 .chart-card wa-card[appearance="accent"] [data-chart-title] {
   color: var(--fg);
+}
+
+#chart-legend button.legend-tip {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#chart-legend button.legend-tip.is-off,
+#chart-legend [data-series-id].is-off {
+  opacity: 0.38;
 }
 
 #chart-legend wa-tag {

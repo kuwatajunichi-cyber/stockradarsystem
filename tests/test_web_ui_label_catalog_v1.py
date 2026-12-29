@@ -107,10 +107,10 @@ def test_label_catalog_index_relative_family_is_single_sourced() -> None:
     family = data["families"]["index_relative"]
     assert family["label"] == "指数比"
     core = family["explanation"]
-    assert "リターン" in core and "下がればマイナス" in core
-    assert "引き算" in core
-    assert "株価が下がっていても" in core
-    assert "+0.1" in core and "%表示ではない" in core
+    assert "騰落率" in core
+    assert "＋は指数より好調" in core
+    assert "下げ幅が小さい時も＋" in core
+    assert "+0.1" in core and "10%分の差" in core
     by_id = {entry["id"]: entry for entry in data["entries"]}
     members = family["applies_to"]
     assert set(members) == {"rs31", "rs63", "rs126", "rs252", "rs_sma75"}
@@ -226,9 +226,25 @@ def test_screen_uses_catalog_labels_without_spec_notes() -> None:
             ), entry["id"]
         elif entry["default_visible"] or entry["surface"] == "table_column_optional":
             assert entry["proposed"]["table"] in blob, entry["id"]
-        assert entry["explanation"].split()[0] in app or entry["id"] == "web_news_candidates"
+        assert entry["explanation"] in app, entry["id"]
+    family = data["families"]["index_relative"]["explanation"]
+    assert family in app
+    core = next(entry for entry in data["entries"] if entry["id"] == "core_universe")
+    assert f'const CORE_UNIVERSE_TIP = "{core["explanation"]}"' in app
     assert "LABEL_TIPS" in app
     assert "data-label-tip" in app
     assert "Z÷5" not in app
     assert "XLSX" not in app.split("const LABEL_TIPS")[1].split("function columnLabelId")[0]
     assert 'name: "お気入り"' in app
+
+
+@pytest.mark.unit
+def test_label_catalog_displayed_tips_stay_within_120_chars() -> None:
+    """表示文は Python len() で 120 字以内。指数比の列は共通文と改行を含める。"""
+    data = yaml.safe_load(_CATALOG.read_text(encoding="utf-8"))
+    family = data["families"]["index_relative"]["explanation"]
+    for entry in data["entries"]:
+        text = entry["explanation"]
+        if entry.get("family") == "index_relative":
+            text = family + "\n\n" + text
+        assert len(text) <= 120, (entry["id"], len(text), text)

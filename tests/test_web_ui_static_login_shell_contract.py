@@ -144,15 +144,31 @@ def test_signed_cf_uses_value_before_display_rounding() -> None:
 
 
 @pytest.mark.unit
-def test_kabutan_embed_scrolls_below_banner_and_breadcrumb() -> None:
+def test_kabutan_embed_loads_each_destination_once() -> None:
     app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    fn = app.split("function kabutanEmbedUrl", 1)[1].split("function applyKabutanUrl", 1)[0]
+    html = (_STATIC / "assets" / "index.html").read_text(encoding="utf-8")
+    fn = app.split("function kabutanEmbedUrl", 1)[1].split("function isKabutanEmbedUrl", 1)[0]
     assert 'host !== "kabutan.jp" && host !== "www.kabutan.jp"' in fn
     assert "if (parsed.hash) return url;" in fn
     assert 'parsed.hash = "container"' in fn
-    assert "frame.src = kabutanEmbedUrl(url)" in app
-    show = app.split("function showWebFrame", 1)[1].split("function kabutanUrl", 1)[0]
-    assert "setOpenTabVisible(url)" in show
+    assert 'parsed.hash = ""' not in fn
+    key_fn = app.split("function embedDestinationKey", 1)[1].split("function assignFrameOnce", 1)[0]
+    assert 'parsed.hash = ""' in key_fn
+    apply = app.split("function applyKabutanUrl", 1)[1].split("function syncCandTabs", 1)[0]
+    assert "assignFrameOnce($(\"kabutan-frame\"), embedUrl, \"kabutanShownKey\")" in apply
+    assert "assignFrameOnce" in app
+    assert "if (state[keyName] === key) return;" in app
+    assert "onEmbedFrameLoad" not in app
+    assert "kabutanWatch" not in app
+    assert "\\u4eba\\u9593\\u78ba\\u8a8d\\u304c\\u3053\\u306e\\u67a0" not in app
+    empty = app.split("function showWebEmpty", 1)[1].split("function showWebBlocked", 1)[0]
+    assert "kabutan.src" not in empty
+    assert "other.src = \"about:blank\"" in empty
+    assert 'id="kabutan-frame"' in html
+    assert 'id="embed-frame"' in html
+    kabutan_tag = html.split('id="kabutan-frame"', 1)[1].split(">", 1)[0]
+    assert "sandbox" not in kabutan_tag
+    assert "sandbox=" in html.split('id="embed-frame"', 1)[1].split(">", 1)[0]
 
 
 def test_news_tab_open_button_uses_bundle_url() -> None:
@@ -304,8 +320,11 @@ def test_app_js_accel_cf_pm1_and_extra_last_bar() -> None:
     assert "numberCellFormat" in app
     legend_fn = app.split("function renderLegend")[1].split("function stickyColClass")[0]
     assert "ui.tag" in legend_fn
-    assert 'createElement("span")' in legend_fn
+    assert 'createElement("button")' in legend_fn
+    assert "dataset.seriesId" in legend_fn
     assert "seriesDisplayMeta()" in legend_fn
+    assert "function toggleChartSeries" in app
+    assert "seriesIsVisible(s.id)" in app
     hover_table = app.split("function fillChartHoverTable")[1].split("function setChartHoverIndex")[0]
     assert "seriesDisplayMeta()" in hover_table
     display_fn = app.split("function seriesDisplayMeta")[1].split("const state")[0]
@@ -628,4 +647,13 @@ def test_web_ui_yields_long_work_and_scales_text() -> None:
     assert "prefers-reduced-motion: no-preference" in css
     assert "@container style(--truncated: 1)" in css
     assert "color-scheme" not in css
+    assert ".toolbar label { display:inline-flex; flex-direction:row; align-items:center;" in css
+    assert 'data-label-tip="as_of">基準日' in html
+    assert 'data-label-tip="benchmark">比較指数' in html
+    assert 'kind: "copy"' in app
+    assert "button.copy-research" in app
+    assert "navigator.clipboard.writeText" in app
+    assert "research_prompt_block" in app
+    assert "td.copy-cell" in css
+    assert "button.copy-research" in css
 
