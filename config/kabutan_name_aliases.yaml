@@ -2217,6 +2217,8 @@ aliases_by_code:
   - グロービング
   - Globe-ing
   - Globe-ing Inc
+  - WAOHD
+  - WAOホールディングス
   '2780':
   - コメ兵ホールディングス
   - コメ兵HD
@@ -3437,6 +3439,7 @@ aliases_by_code:
   - Teikoku Sen-I Co Ltd
   - Teikoku Sen-I
   - 帝国繊維
+  - テイセン
   '3306':
   - 日本麻
   - Nihon Seima Co Ltd
@@ -6541,6 +6544,7 @@ aliases_by_code:
   - インフォネット
   - インフォネットグループ
   - インフォネG
+  - インフォネットG
   '4445':
   - リビンT
   - Living Technologies Inc
@@ -7595,6 +7599,8 @@ aliases_by_code:
   - Nihon Enterprise
   - 日本エンタープライズ
   - Nihon Enterprise Co.,
+  - 日本エンタープライズグループ
+  - 日本エンターグループ
   '4832':
   - JFEシステムズ
   - JFEシステ
@@ -9742,6 +9748,9 @@ aliases_by_code:
   - Shin Maint Holdings Co Ltd
   - Shin Maint
   - シンメンテHD
+  - 三機シンメンテホールディングス
+  - 三機シンメンテ
+  - SSHD
   '6087':
   - アビスト
   - Abist Co Ltd
@@ -15646,6 +15655,7 @@ aliases_by_code:
   - Ricoh Leasing Co Ltd
   - Ricoh Leasing
   - リコーリース
+  - リトレス
   '8570':
   - イオンFS
   - Aeon Financial Service Co Ltd
