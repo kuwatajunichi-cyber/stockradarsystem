@@ -1,0 +1,79 @@
+{
+  "kind": "adr006_cutover_7",
+  "recorded_at_utc": "2026-12-30T16:10:38Z",
+  "commit": "f3a15f754947eea876f4267ebf0c0466029f8899",
+  "run_url": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52787077142",
+  "run_urls": {
+    "regenerate_dry_run": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52768519531",
+    "regenerate_2026-07-02_2026-07-15": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52768880472",
+    "regenerate_2026-07-16_2026-07-30": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52769931115",
+    "regenerate_2026-07-31_2026-08-14": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52770710274",
+    "regenerate_2026-08-17_2026-08-28": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52771566353",
+    "regenerate_2026-08-31_2026-09-11": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52772461477",
+    "regenerate_2026-09-14_2026-09-30": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52774387394",
+    "regenerate_2026-10-01_2026-10-15": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52776127212",
+    "regenerate_2026-10-16_2026-10-29": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52777989236",
+    "regenerate_2026-10-30_2026-11-13": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52779687344",
+    "regenerate_2026-11-16_2026-11-30": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52781701399",
+    "regenerate_2026-12-01_2026-12-14": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52783256766",
+    "regenerate_2026-12-15_2026-12-28": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52785006852",
+    "regenerate_2026-12-29_2026-12-30": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52787077142"
+  },
+  "status": "in_progress",
+  "summary": "切替手順の第 7 節として、2026-07-02〜2026-12-30 の 122 営業日を再生成し、配布先の置換を照合した。",
+  "counts": {
+    "target_days": 122,
+    "regenerated_days": 122,
+    "pending_regeneration_days": 0,
+    "apply_runs": 13,
+    "failed_runs": 0,
+    "rows": 273708,
+    "lost_rows": 0,
+    "snapshots": 122,
+    "bundles": 122,
+    "bundle_objects": 244,
+    "quality_records": 122,
+    "published_days": 81,
+    "published_objects": 162,
+    "mirror_targets": 3,
+    "mirror_files_verified": 486,
+    "mirror_mismatches": 0,
+    "failed_mirrors": 0,
+    "legacy_named_csv": 0,
+    "days_by_reason": {
+      "ok": 93,
+      "events_unavailable": 27,
+      "events_blocked": 2
+    },
+    "event_rows_carried": 10970,
+    "event_rows_newly_targeted": 72,
+    "event_rows_unavailable": 71,
+    "r2_used_bytes_before": 6425000968,
+    "r2_used_bytes_after": 7581844397,
+    "regeneration_added_bytes": 1156843429,
+    "regeneration_headroom_bytes": 418155603,
+    "superseded_bundle_bytes": 1027663149,
+    "max_bundle_bytes": 3413645
+  },
+  "checks": {
+    "status_gaps": 0,
+    "bundle_encoding": "columnar_v1",
+    "last_bar_mismatches": 0,
+    "max_metric_missing_rate": 0.001043,
+    "candle_errors": 0,
+    "quality_gate_findings": 0,
+    "web_codec_decoded_samples": 6,
+    "first_session_2027": "2027-01-04",
+    "calendar_mismatches_2027": 0
+  },
+  "digests": {
+    "price_store": "89ab5fe8862903213a6b958fcde006a06c2457fcc1fe575040c8d057cd0a63f8",
+    "index_store": "44f965af3ced811e6c9a984bc0fc6953cb97017dff76fb07f34b47dfa94d5bab"
+  },
+  "notes": [
+    "配布物は保持期間内の 2026-09-01〜2026-12-30。R2、Dropbox、Google Drive の全ファイルを正本とハッシュで照合した。",
+    "events_unavailable は取得可能期間より前の日、events_blocked は 2026-12-29 と 2026-12-30 の株探の遮断による。TDnet は取得できた。",
+    "置き換えた旧バンドル 119 日分は 14 日の猶予の後、保守の削除処理で消える。",
+    "作業前に JPX の公表で大発会が 2027-01-04 であることを確かめ、営業日カレンダーを 2027 年の休業日一覧と照合した。"
+  ]
+}
