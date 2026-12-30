@@ -4,35 +4,35 @@
 # overall_status: in_progress | closed
 schema_version: 1
 adr: '006'
-last_updated_utc: '2026-12-30T11:40:00Z'
+last_updated_utc: '2026-12-30T13:19:05Z'
 overall_status: in_progress
 owner: repo-maintainers
 implementation_snapshot:
   branch: fix/root-cause-remediation
   base_commit: b2a4af3
-  note: ローカル実装のみ。未マージ、CI 未実行、本番未適用。
-roadmap_phrase: 実装済み（未マージ・live gate 未達）
+  note: PR 191 を main にマージし、切替手順の第 1〜3 節と第 4 節の旧入力の取り込みを実施した。価格ストアの構築で停止中。
+roadmap_phrase: マージ済み・切替中（live gate 未達）
 pr_gates:
   pr-006-rebuild:
     description: ADR-006 の全対策（K1〜K8）を一括で入れる
-    status: local_only
-    merge_commit: null
-    merge_ci_run_url: null
-    pytest_ci_pass_on_merge: null
+    status: merged_and_verified
+    merge_commit: '9bfc6d02c11293dd9652436d0dffcf631256e3f6'
+    merge_ci_run_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52747419727'
+    pytest_ci_pass_on_merge: true
 live_gates:
   live_gate_006_cutover:
     description: 切替手順 第 1〜6 節
     status: open
     closed_at_utc: null
     items:
-      secrets_registered: {evidence_url: null}
-      healthchecks_synced: {evidence_url: null}
-      drive_legacy_folder_removed: {evidence_url: null}
-      signup_disabled: {evidence_url: null}
-      bff_readonly_r2_token: {evidence_url: null}
-      migrations_applied: {evidence_url: null}
-      web_deployed: {evidence_url: null}
-      web_rollback_drill: {evidence_url: null}
+      secrets_registered: {evidence_url: 'docs/operations/evidence/adr006_cutover_2026-12-30.json'}
+      healthchecks_synced: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748902114'}
+      drive_legacy_folder_removed: {evidence_url: 'docs/operations/evidence/adr006_cutover_2026-12-30.json'}
+      signup_disabled: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748902114'}
+      bff_readonly_r2_token: {evidence_url: 'docs/operations/evidence/adr006_cutover_2026-12-30.json'}
+      migrations_applied: {evidence_url: 'docs/operations/evidence/adr006_cutover_2026-12-30.json'}
+      web_deployed: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748478457'}
+      web_rollback_drill: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748122704'}
       migration_completed: {evidence_url: null}
       old_caches_cleaned: {evidence_url: null}
       cancellation_drill: {evidence_url: null}
@@ -61,6 +61,10 @@ live_gates:
       retired_secrets_removed: {evidence_url: null}
       issues_updated: {evidence_url: null}
 known_open_risks:
+  - id: price_build_extreme_split
+    note: migrate-build が 3276 の極端な株式併合で停止した。極端な株式併合を含む応答を採らない修正を入れた。構築の再実行待ち。証跡は docs/operations/evidence/adr006_cutover_migration_2026-12-30.json
+  - id: fallback_dispatch_held
+    note: 第 4 節の移行前に月次が前月なしで動かないよう、fallback_dispatch.yml を無効にしている。移行後に有効へ戻す。
   - id: kabutan_blocked
     note: 株探の遮断の解消には、提供元による呼び出し元の許可か公式フィードが必要。
 correction_log:
@@ -68,3 +72,7 @@ correction_log:
   reason: ADR-006 を採用し、ローカル実装を記録した。pr gate は local_only、live gate はすべて open。
 - at_utc: '2026-12-30T11:40:00Z'
   reason: 取消の訓練（cancellation_drill）を live_gate_006_cutover に追加した。未実施。
+- at_utc: '2026-12-30T12:30:33Z'
+  reason: PR 191 のマージと main の CI 通過を記録した。切替手順 第 1〜3 節の証跡を記入した。live gate はすべて open。
+- at_utc: '2026-12-30T13:19:05Z'
+  reason: 第 4 節の旧入力の取り込みと、価格ストア構築の停止を記録した。live gate はすべて open。

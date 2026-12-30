@@ -21,6 +21,7 @@ ingest:
   priority_months: [3, 9]          # この月末の後 1 か月は権利落ちのあった銘柄を優先
   retry_count: 2                   # 当日足がない銘柄の再試行回数
   retry_wait_sec: 60
+  min_split_ratio: 0.001           # これ未満の分割比（上場廃止時の極端な株式併合）を含む応答は採らない
   mass_action_loss: 3              # 全期間応答でイベントが全滅したとき、既存がこの件数以上なら応答を拒否
 
 prelisting:

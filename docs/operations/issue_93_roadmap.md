@@ -80,7 +80,7 @@ Phase 4.5 gate は CLOSED（user-authorized waiver 2026-08-29）。連続 3 営�
 
 ## ADR-006（パイプラインの再構築）
 
-[ADR-006](../adr/adr-006-pipeline-rebuild.md) は、2026 年 12 月の調査で見つかった問題に対し、価格保存、計算、保存管理、起動、外部取得、銘柄選定、検証、Web を作り直す。ADR-005 の月次補完は廃止する。状態: **実装済み（未マージ・live gate 未達）**。正本は [adr006_gate_status.yaml](adr006_gate_status.yaml)、手順は [adr006_cutover.md](adr006_cutover.md)。Phase 5 の各ゲートの状態は変えない。
+[ADR-006](../adr/adr-006-pipeline-rebuild.md) は、2026 年 12 月の調査で見つかった問題に対し、価格保存、計算、保存管理、起動、外部取得、銘柄選定、検証、Web を作り直す。ADR-005 の月次補完は廃止する。状態: **マージ済み・切替中（live gate 未達）**。正本は [adr006_gate_status.yaml](adr006_gate_status.yaml)、手順は [adr006_cutover.md](adr006_cutover.md)。Phase 5 の各ゲートの状態は変えない。
 
 ## Phase 5（entitlements / Web API / observability）
 
@@ -112,6 +112,8 @@ AC-1,5,6,7,10 完了。AC-9→Phase5。AC-2,3,4,8 部分。Phase 4 後監査の 
 Worker deploy gate, migration 記録, artifact_index.created_at_utc, contract stage dict。
 
 ## 改訂履歴
+2026-12-30 ADR-006 切替手順 第 4 節の旧入力の取り込みを実施（run 52753836023）。価格ストアの構築は price_store_unreviewed で停止（run 52755566123）。極端な株式併合を含む応答を採らない修正を追加。構築は再実行待ち。live_gate_006_* は open、ADR-006 と Phase 5 は in_progress。
+2026-12-30 ADR-006 の PR #191 を main へ merge（9bfc6d02）。main の Test は Pass（run 52747419727）。切替手順の第 1〜3 節（準備、旧構成の停止、migration 12 本、Web 配備と切戻し訓練）を実施。第 4 節以降は未実施で、fallback_dispatch.yml は移行まで停止。pr-006-rebuild merged_and_verified、live_gate_006_* は open、ADR-006 と Phase 5 は in_progress。Issue #93 は OPEN。
 2026-12-30 ADR-006 を採用し、作業ブランチ fix/root-cause-remediation でローカル実装。未マージ、CI 未実行、本番未適用。Phase 5 は in_progress のまま。Issue #93 は OPEN。
 2026-12-30 web-ui-static を再 deploy（基準日と比較指数のラベルを選択欄の左へ。調査用まとめをコピーボタンへ。グラフ凡例チップで系列の表示切替。短縮済みツールチップは維持）。Version 74731125。index.html / app.js / styles.css / chrome.css。PR #188 を main へ merge（af3fa1bc）。main の Test は Pass（run 52558081080）。BFF 38f19b12 と dispatcher は未変更。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-12-29 web-ui-static を再 deploy（解説ツールチップを採用文案へ短縮。対象銘柄は指定の78字）。Version 403b0a64。app.js のみ。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。

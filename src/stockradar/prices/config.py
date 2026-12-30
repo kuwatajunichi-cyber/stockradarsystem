@@ -122,6 +122,9 @@ def load_settings(override: dict | None = None) -> dict[str, Any]:
     m = cfg["ingest"].get("settle_minutes")
     if not isinstance(m, int) or isinstance(m, bool) or not 0 <= m <= 480:
         raise PipelineError("preflight_failed", f"ingest.settle_minutes invalid: {m!r}")
+    lo = cfg["ingest"].get("min_split_ratio")
+    if not isinstance(lo, (int, float)) or isinstance(lo, bool) or not 0 <= lo < 1:
+        raise PipelineError("preflight_failed", f"ingest.min_split_ratio invalid: {lo!r}")
     ex = cfg["exclusion"]
     if not 0 < ex["degraded_from"] < ex["fail_from"]:
         raise PipelineError("preflight_failed", "exclusion thresholds invalid")

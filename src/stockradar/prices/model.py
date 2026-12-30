@@ -169,7 +169,7 @@ class LegacyBasis:
     """旧データ扱いにした根拠。"""
     code: str
     delisted: int      # 上場廃止日
-    reason: str        # empty / error / truncated
+    reason: str        # empty / error / truncated / extreme_split
     source: str        # 根拠にした上場廃止一覧
 
 
