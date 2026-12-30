@@ -1,0 +1,153 @@
+# 日次保守（回収、再送、検査、削除）。
+# 起動は config/schedule.yaml に従う。契約: docs/contracts/adr006_pipeline.md
+name: Maintenance
+run-name: maintenance [${{ inputs.slot_id }}]${{ inputs.mode == 'replay' && ' (replay)' || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      slot_id:
+        description: "予定枠（maintenance:YYYY-MM-DD）。復旧時も指定する"
+        required: false
+        type: string
+        default: ""
+      run_date:
+        description: "対象日 YYYY-MM-DD（空なら直近の枠）"
+        required: false
+        type: string
+        default: ""
+      mode:
+        description: "normal / recover / replay（空なら自動）"
+        required: false
+        type: string
+        default: ""
+      cleanup:
+        description: "apply / dry_run（空なら予定表に従う）"
+        required: false
+        type: string
+        default: ""
+      only:
+        description: "臨時実行するタスク名（カンマ区切り）。slot_id は空にする"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "週次・月次のタスクも実行する"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stockradar-maintenance
+  cancel-in-progress: false
+
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
+      issues: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        id: setup
+      - name: Run maintenance
+        id: run
+        timeout-minutes: 80
+        env:
+          SLOT_ID: ${{ inputs.slot_id }}
+          RUN_DATE: ${{ inputs.run_date }}
+          MODE: ${{ inputs.mode }}
+          CLEANUP: ${{ inputs.cleanup }}
+          ONLY: ${{ inputs.only }}
+          FORCE: ${{ inputs.force }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          DROPBOX_BASE_FOLDER: ${{ secrets.DROPBOX_BASE_FOLDER }}
+          GDRIVE_OAUTH_CLIENT_ID: ${{ secrets.GDRIVE_OAUTH_CLIENT_ID }}
+          GDRIVE_OAUTH_CLIENT_SECRET: ${{ secrets.GDRIVE_OAUTH_CLIENT_SECRET }}
+          GDRIVE_OAUTH_REFRESH_TOKEN: ${{ secrets.GDRIVE_OAUTH_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID_WORK: ${{ secrets.GDRIVE_FOLDER_ID_WORK }}
+          GDRIVE_FOLDER_ID_PAID: ${{ secrets.GDRIVE_FOLDER_ID_PAID }}
+          EVENTS_DISABLED_SOURCES: ${{ vars.EVENTS_DISABLED_SOURCES }}
+          EVENTS_KABUTAN_ENDPOINT: ${{ vars.EVENTS_KABUTAN_ENDPOINT }}
+          EVENTS_KABUTAN_FEED_URL: ${{ secrets.EVENTS_KABUTAN_FEED_URL }}
+          EVENTS_KABUTAN_AUTH_HEADER_NAME: ${{ vars.EVENTS_KABUTAN_AUTH_HEADER_NAME }}
+          EVENTS_KABUTAN_AUTH_HEADER_VALUE: ${{ secrets.EVENTS_KABUTAN_AUTH_HEADER_VALUE }}
+          EVENTS_TDNET_ENDPOINT: ${{ vars.EVENTS_TDNET_ENDPOINT }}
+          EVENTS_TDNET_FEED_URL: ${{ secrets.EVENTS_TDNET_FEED_URL }}
+          EVENTS_TDNET_AUTH_HEADER_NAME: ${{ vars.EVENTS_TDNET_AUTH_HEADER_NAME }}
+          EVENTS_TDNET_AUTH_HEADER_VALUE: ${{ secrets.EVENTS_TDNET_AUTH_HEADER_VALUE }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+          HEALTHCHECKS_DAILY_PING_URL: ${{ secrets.HEALTHCHECKS_DAILY_PING_URL }}
+          HEALTHCHECKS_PATCH_PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
+          HEALTHCHECKS_PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+          HEALTHCHECKS_API_KEY: ${{ secrets.HEALTHCHECKS_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >-
+          exec python scripts/stockradar.py run maintenance
+          --slot-id="$SLOT_ID"
+          --run-date="$RUN_DATE"
+          --mode="$MODE"
+          --cleanup="$CLEANUP"
+          --only="$ONLY"
+          --force="$FORCE"
+      # 本処理が閉じ損ねた実行だけを閉じる。閉じてあれば何もしない。
+      - name: Detect cancellation
+        if: cancelled()
+        run: echo "CANCELLED=true" >> "$GITHUB_ENV"
+      - name: Close unfinished run
+        id: close
+        if: (failure() || cancelled()) && steps.setup.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          STEP: ${{ steps.run.outcome }}
+          SLOT_ID: ${{ inputs.slot_id }}
+          RUN_DATE: ${{ inputs.run_date }}
+          MODE: ${{ inputs.mode }}
+          ONLY: ${{ inputs.only }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+          HEALTHCHECKS_PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: >-
+          python scripts/stockradar.py close maintenance
+          --step="$STEP"
+          --step-minutes=80
+          --cancelled="${CANCELLED:-false}"
+          --slot-id="$SLOT_ID"
+          --run-date="$RUN_DATE"
+          --mode="$MODE"
+          --only="$ONLY"
+      # 依存を導入できなかったか、close が失敗したときは Python を使わずに知らせる。
+      - name: Notify setup failure
+        if: (failure() || cancelled()) && (steps.setup.outcome != 'success' || steps.close.outcome == 'failure') && inputs.mode != 'replay' && inputs.only == ''
+        env:
+          PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: |
+          if [ -n "$PING_KEY" ]; then
+            curl -fsS -m 10 --retry 3 -o /dev/null "https://hc-ping.com/${PING_KEY}/stockradar-maintenance/fail"
+          fi

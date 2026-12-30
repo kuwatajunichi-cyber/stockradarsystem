@@ -13,6 +13,8 @@ from stockradar.governance.phase4_5_gate_honesty import (
     validate_roadmap_against_gate_status,
 )
 
+pytestmark = pytest.mark.unit
+
 _REPO = Path(__file__).resolve().parents[1]
 _GATE_STATUS = _REPO / "docs" / "operations" / "phase4_5_gate_status.yaml"
 _ROADMAP = _REPO / "docs" / "operations" / "issue_93_roadmap.md"

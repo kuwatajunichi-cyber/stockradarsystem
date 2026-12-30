@@ -1,14 +1,25 @@
 # 日次イベント要因付与の設定
 # - 抽出条件（selection_rules）
 # - 判定閾値
-# - スコア重み参照元
+# - スコア重み
 
 scoring_mode: v2
 decision_threshold: 0.58
 a_threshold: 0.72
 
-# 既存 PoC 重み設定を参照（必要時のみ本ファイルで上書き）
-weights_source: "config/event_cause_poc.yaml"
+weights_v2:
+  time_proximity: 0.22
+  source_reliability: 0.16
+  issuer_specificity: 0.10
+  disclosure_channel: 0.16
+  category_signal: 0.12
+  document_structure: 0.06
+  name_match: 0.16
+  confidence_base: 0.02
+  price_alignment: 0.00
+
+# 銘柄別称辞書（config/ 配下）
+name_aliases: "kabutan_name_aliases.yaml"
 
 # 抽出条件:
 # any_of のいずれかを満たした銘柄をニュース収集対象にする

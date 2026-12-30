@@ -1,5 +1,7 @@
 # Run artifact manifest schema (Phase 2)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。
+
 ## Purpose
 
 Manifest contract for GitHub Actions run-internal artifact bus objects in R2 `runs/daily/{run_id}/...`.

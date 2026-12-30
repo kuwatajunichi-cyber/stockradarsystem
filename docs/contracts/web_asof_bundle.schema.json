@@ -21,6 +21,32 @@
     "metric_set_version_id": { "type": "string", "minLength": 1 },
     "set_fingerprint": { "type": "string", "pattern": "^[a-f0-9]{64}$" },
     "csv_source": { "enum": ["enriched_csv", "ohlc_universe"] },
+    "event_coverage": {
+      "type": "object",
+      "required": ["sources"],
+      "properties": {
+        "sources": { "type": "object" },
+        "lookback_days": { "type": "integer" },
+        "cutoff": { "type": "string" }
+      }
+    },
+    "market_context": {
+      "type": "object",
+      "required": ["ratio", "surge", "note"],
+      "properties": {
+        "ratio": { "type": "number" },
+        "surge": { "type": "boolean" },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "input": {
+      "type": "object",
+      "required": ["id", "sha256"],
+      "properties": {
+        "id": { "type": "string" },
+        "sha256": { "type": "string" }
+      }
+    },
     "axis_dates": {
       "type": "array",
       "minItems": 60,
@@ -68,7 +94,8 @@
           "price_change_pct": { "type": ["number", "null"] },
           "perfect_order_days": { "type": ["number", "null"] },
           "beta_adjusted_rs": { "type": ["number", "null"] },
-          "information_ratio": { "type": ["number", "null"] }
+          "information_ratio": { "type": ["number", "null"] },
+          "event_status": { "enum": ["not_target", "found", "none", "unavailable", "not_collected"] }
         }
       }
     },

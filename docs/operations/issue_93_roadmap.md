@@ -2,7 +2,7 @@
 
 GitHub Issue: [#93](https://github.com/kuwatajunichi-cyber/stockradarsystem/issues/93)
 
-**改訂日:** 2026-10-03
+**改訂日:** 2026-12-30
 **SSOT:** 詳細正本。Issue #93 本文は要約 + リンク。
 
 設計根拠: [ADR-003](../adr/adr-003-r2-supabase-control-blob-split.md)、[ADR-004](../adr/adr-004-derived-indicators-warm-cache.md)。隣接 Adopted（live_gate closed）: [ADR-005](../adr/adr-005-monthly-new-core-backfill.md)
@@ -78,6 +78,10 @@ Phase 4.5 gate は CLOSED（user-authorized waiver 2026-08-29）。連続 3 営�
 
 [ADR-005](../adr/adr-005-monthly-new-core-backfill.md) は、月次で Core に昇格した銘柄の OHLCV と active Web series を非同期補完する設計契約である。**Adopted（2026-08-29）。** Phase 4.5 gate は closed。実装ゲート SSOT は [adr005_gate_status.yaml](adr005_gate_status.yaml)（`overall_status: closed`、`pr_gates` merged via [PR #159](https://github.com/kuwatajunichi-cyber/stockradarsystem/pull/159)、`live_gate_005` closed）。
 
+## ADR-006（パイプラインの再構築）
+
+[ADR-006](../adr/adr-006-pipeline-rebuild.md) は、2026 年 12 月の調査で見つかった問題に対し、価格保存、計算、保存管理、起動、外部取得、銘柄選定、検証、Web を作り直す。ADR-005 の月次補完は廃止する。状態: **実装済み（未マージ・live gate 未達）**。正本は [adr006_gate_status.yaml](adr006_gate_status.yaml)、手順は [adr006_cutover.md](adr006_cutover.md)。Phase 5 の各ゲートの状態は変えない。
+
 ## Phase 5（entitlements / Web API / observability）
 
 ゲート正本: [phase5_gate_status.yaml](phase5_gate_status.yaml)（`overall_status: in_progress`）。5.5a live close だけでは overall を closed にしない。Issue #93 は **OPEN**。Web UI 完了とは書かない。
@@ -108,6 +112,7 @@ AC-1,5,6,7,10 完了。AC-9→Phase5。AC-2,3,4,8 部分。Phase 4 後監査の 
 Worker deploy gate, migration 記録, artifact_index.created_at_utc, contract stage dict。
 
 ## 改訂履歴
+2026-12-30 ADR-006 を採用し、作業ブランチ fix/root-cause-remediation でローカル実装。未マージ、CI 未実行、本番未適用。Phase 5 は in_progress のまま。Issue #93 は OPEN。
 2026-12-30 web-ui-static を再 deploy（基準日と比較指数のラベルを選択欄の左へ。調査用まとめをコピーボタンへ。グラフ凡例チップで系列の表示切替。短縮済みツールチップは維持）。Version 74731125。index.html / app.js / styles.css / chrome.css。PR #188 を main へ merge（af3fa1bc）。main の Test は Pass（run 52558081080）。BFF 38f19b12 と dispatcher は未変更。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-12-29 web-ui-static を再 deploy（解説ツールチップを採用文案へ短縮。対象銘柄は指定の78字）。Version 403b0a64。app.js のみ。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。
 2026-11-30 web-ui-static を再 deploy（株探埋め込みの初期位置を #container に戻し、見出しとパンくずの下から表示する。同じパスと銘柄コードへの再遷移はしない）。Version 08ccbe23。secret put 後の現行デプロイは d2fddd06。app.js のみ。BFF 38f19b12 と dispatcher は未変更。未マージ。pr-5c/5d pending。live_gate_5c/5d open。Issue #93 は OPEN。

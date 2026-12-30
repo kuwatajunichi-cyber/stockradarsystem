@@ -1,5 +1,7 @@
 # ADR-004: 派生指標の時系列基盤（Free-first R2 / Supabase split）
 
+> 銘柄別系列、書込みモード、版の解釈は [ADR-006](adr-006-pipeline-rebuild.md) で改めた。
+
 ## 状態
 
 採用・設計改訂済み（2026-07-22）。Phase 4.5 実装は **rollout 4.5c・Path B active・`live_gate_45c` closed**（user-authorized waiver 2026-08-29）。2026-09-22: 画面読み口を `derived-web-asof/` に改訂。`derived-series/` は書き手正本のまま。グラフ窓は 60 営業日。live_gate_5d は open。

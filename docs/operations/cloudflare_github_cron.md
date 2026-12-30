@@ -1,5 +1,7 @@
 # Cloudflare Cron -> GitHub workflow_dispatch operations
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 Issue #93 Phase 1: daily.yml scheduled launch via Cloudflare Worker workflow_dispatch.
 
 ## Architecture

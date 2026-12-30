@@ -10,6 +10,8 @@ import pytest
 
 from stockradar.indicators.zscore import compute_turnover_ma_ratio_from_prepared, compute_zscore_turnover
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 def df_with_close_volume() -> pd.DataFrame:

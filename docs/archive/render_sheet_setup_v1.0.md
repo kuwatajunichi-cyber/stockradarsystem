@@ -45,5 +45,5 @@ CI（GitHub Actions）では従来どおり Repository Secrets を環境変数�
 
 daily.yml の最後で、0011_work にアップロードした CSV の file_id を渡して render_sheet を呼び出し、出力を 0012_paid/YYYY-MM/ に保存する。
 
-- `output_folder_id`: 1sUA-HL04eOo9fCBa5fN1OxKRs0Sp-Wf5（0012_paid）
+- `output_folder_id`: （環境変数 GDRIVE_FOLDER_ID_PAID で指定）（0012_paid）
 - `run_date` から YYYY-MM フォルダを自動作成

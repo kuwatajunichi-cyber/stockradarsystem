@@ -3,12 +3,16 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+import pytest
+
 from stockradar.indicators.date_anchor import (
     asof_value,
     build_anchor_context,
     nth_business_anchor,
     prepare_asof_series,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_nth_business_anchor_uses_unique_sorted_dates() -> None:

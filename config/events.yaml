@@ -1,0 +1,63 @@
+# イベント取得の設定（ADR-006 K5）。契約は docs/contracts/adr006_events.md。
+version: 1
+
+window:
+  # 対象は run_date - lookback_days の 0:00 から run_date の cutoff（JST、両端を含む）。
+  lookback_days: 20
+  cutoff: "15:30"
+
+http:
+  # 呼び出し元を名乗る User-Agent。ブラウザを名乗る値は拒否する。
+  user_agent: "StockRadar/1.0 (+https://github.com/kuwatajunichi-cyber/stockradarsystem)"
+  timeout_seconds: 20
+  max_retries: 2
+  backoff_base_seconds: 2
+  backoff_max_seconds: 30
+  # これより長い Retry-After は待たずにそのホストの取得を打ち切る。
+  retry_after_max_seconds: 60
+  # 連続してこの回数失敗したホストは、その実行中は呼ばない。
+  circuit_breaker_failures: 3
+  budget_seconds: 1200
+  max_response_bytes: 5000000
+
+cache:
+  retention_days: 45
+  max_bytes: 8000000
+
+# 過去日の再生成（carry_over）で、同じ日に実行する全呼び出しが共有する上限。
+regeneration:
+  max_requests: 600
+
+# 外部で収集したイベント JSONL の取込先。環境変数 EVENTS_IMPORT_DIR が優先。
+import:
+  dir: ""
+  max_file_bytes: 50000000
+
+sources:
+  tdnet:
+    enabled: true
+    # auto: 取込で賄える分を使い、残りを直接取得 / direct: 直接取得のみ / import: 取込のみ
+    mode: auto
+    base_url: "https://www.release.tdnet.info/inbs"
+    min_interval_seconds: 1.0
+    budget_seconds: 400
+    max_pages_per_day: 100
+    max_events_per_day: 10000
+    # 公開サイトは約 31 日分。境界の 404 を避けるため 30 日前までを取得対象にする。
+    availability_days: 30
+
+  kabutan:
+    enabled: true
+    mode: auto
+    base_url: "https://kabutan.jp"
+    # robots.txt の Crawl-delay: 3。3 未満は設定エラー。
+    min_interval_seconds: 3.0
+    budget_seconds: 800
+    # サイトの表示件数設定（15/30/50）。大きくすると要求回数が減る。
+    page_size: 50
+    max_pages_per_code: 10
+    # 直接取得する期間の運用上限。
+    availability_days: 30
+    # 対象期間の終わりがこの日数より古ければ、月別アーカイブから取得する。
+    archive_after_days: 7
+    exclude_categories: ["特集", "注目"]

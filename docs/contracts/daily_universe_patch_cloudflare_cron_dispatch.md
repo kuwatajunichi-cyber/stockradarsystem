@@ -1,5 +1,7 @@
 # daily_universe_patch.yml Cloudflare Cron dispatch contract
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_ops.md](adr006_ops.md) に置き換えた。
+
 Issue #93: move `daily_universe_patch.yml` scheduled runs from GitHub Actions
 `schedule` to Cloudflare Cron Trigger -> Worker -> GitHub `workflow_dispatch`.
 

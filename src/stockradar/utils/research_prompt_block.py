@@ -23,7 +23,7 @@ def _opt_str_or_none(s: str) -> str | None:
     return s if s else None
 
 
-def _opt_turnover_yen(v: object) -> int | None:
+def _opt_turnover_yen(v: Any) -> int | None:
     if v is None or (isinstance(v, float) and pd.isna(v)):
         return None
     try:
@@ -35,7 +35,7 @@ def _opt_turnover_yen(v: object) -> int | None:
     return int(round(n))
 
 
-def _opt_float(v: object, *, ndigits: int = 4) -> float | None:
+def _opt_float(v: Any, *, ndigits: int = 4) -> float | None:
     if v is None:
         return None
     try:

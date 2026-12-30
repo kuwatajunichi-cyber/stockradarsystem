@@ -1,11 +1,13 @@
 schema_version: 1
 phase: '5'
-last_updated_utc: '2026-12-30T01:01:11+09:00'
+last_updated_utc: '2026-12-30T19:00:00+09:00'
 overall_status: in_progress
 implementation_snapshot:
-  local_worktree_has_unmerged_changes: false
-  note: 'Merged PR 188 at af3fa1b. Main Test Pass run 52558081080. Deployed web-ui-static 74731125 (toolbar labels sit left of the selectors, research summary is a copy button, chart legend chips toggle series visibility; shortened tooltips remain). index.html, app.js, styles.css, and chrome.css. web-ui-bff 38f19b12 unchanged. github-cron-dispatcher not deployed. workers_dev true. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
+  local_worktree_has_unmerged_changes: true
+  note: 'ADR-006 rebuild implemented locally on branch fix/root-cause-remediation (unmerged, not deployed; see docs/operations/adr006_gate_status.yaml). Production remains web-ui-static 74731125 / web-ui-bff 38f19b12. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 correction_log:
+- at_utc: '2026-12-30T19:00:00+09:00'
+  reason: 'ADR-006 rebuild implemented locally on branch fix/root-cause-remediation (unmerged, not deployed; see docs/operations/adr006_gate_status.yaml). Production remains web-ui-static 74731125 / web-ui-bff 38f19b12. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-12-30T01:01:11+09:00'
   reason: 'Merged PR 188 at af3fa1b. Main Test Pass run https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52558081080. Deployed web-ui-static 74731125 remains current. U-6 human wait. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-12-30T00:52:39+09:00'
@@ -75,7 +77,7 @@ correction_log:
 - at_utc: '2026-10-03T02:40:00+09:00'
   reason: 'U-5 wait: deployed web-ui-bff + static screen body + R2 CORS GET/HEAD. writer flag stays false. no v1.1 CAS. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-10-03T00:50:00+09:00'
-  reason: 'U-4b: Auth invite returned email_exists. operator uid 30573d89-2821-41ce-9fad-a1cc69e81296. applied 021_entitlements_preferences. inserted proven operator entitlement. no BFF deploy. no v1.1 CAS. writer flag stays false. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
+  reason: 'U-4b: Auth invite returned email_exists. operator uid [redacted]. applied 021_entitlements_preferences. inserted proven operator entitlement. no BFF deploy. no v1.1 CAS. writer flag stays false. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-10-02T23:50:00+09:00'
   reason: 'U-4a path: deployed web-ui-static login shell (https://web-ui-static.stockradarsystem.workers.dev). Site URL / Redirect URLs / Email Magic link are user console work. no invite. no BFF. writer flag stays false. no v1.1 CAS. pr-5c/pr-5d pending. live_gate_5c/5d open. overall in_progress. Issue #93 OPEN.'
 - at_utc: '2026-10-02T23:00:00+09:00'

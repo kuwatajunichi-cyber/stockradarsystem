@@ -1,5 +1,7 @@
 # ADR-005 ops gates (8/31 canary -> 9/1 enable)
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 Operator steps. Pre-enable evidence (2026-08-29): `docs/operations/evidence/adr005_r2_supabase_pre_enable_20260829.json`.
 
 ## Before 8/31 Daily (15:45 JST) — status

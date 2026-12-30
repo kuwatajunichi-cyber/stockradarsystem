@@ -24,6 +24,8 @@ from stockradar.governance.phase5_gate_honesty import (
     validate_metric_set_v1_1_contract,
 )
 
+pytestmark = pytest.mark.unit
+
 _REPO = Path(__file__).resolve().parents[1]
 _GATE_STATUS = _REPO / "docs" / "operations" / "phase5_gate_status.yaml"
 _ROADMAP = _REPO / "docs" / "operations" / "issue_93_roadmap.md"

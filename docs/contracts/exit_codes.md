@@ -1,5 +1,7 @@
 # Exit Code Contract
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。
+
 以下のエントリポイントは終了コード契約を共有する。
 
 - `1`: 入力不備、契約違反（必須入力不足・成果物契約不一致など）

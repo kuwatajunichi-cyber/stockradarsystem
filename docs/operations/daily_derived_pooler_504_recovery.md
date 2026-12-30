@@ -1,5 +1,7 @@
 # Daily derived / publish pooler 504 recovery
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 Incident: 2026-09-14 (XTKS open). This document does not close Phase 5 / Issue #93.
 
 Prevention SSOT on main: daily.yml write_derived_generation serialization and series_provenance_for_run_mode (PR #179). This page is the incident recovery SSOT.

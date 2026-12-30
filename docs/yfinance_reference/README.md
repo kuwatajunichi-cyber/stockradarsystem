@@ -1,5 +1,7 @@
 # yfinance OHLCV 取得 — 実装参考（エージェント向け）
 
+> 旧実装の参考資料。現行の取得処理は [ADR-006](../adr/adr-006-pipeline-rebuild.md) と [adr006_prices.md](../contracts/adr006_prices.md) を参照。
+
 他リポジトリで **yfinance により日足 OHLCV（Open/High/Low/Close/Volume）を取得する機能** を実装する際の参考用です。このフォルダには stockradarsystem プロジェクトから抜粋したコードとスニペットを置いています。
 
 > **注意**: この `docs/yfinance_reference/` 内のコピーは本番実装より

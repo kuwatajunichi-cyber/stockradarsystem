@@ -1,254 +1,112 @@
+# 上場廃止銘柄を除いた当日のユニバースを作る。
+# 起動は config/schedule.yaml に従う。契約: docs/contracts/adr006_pipeline.md
 name: Daily Universe Patch
+run-name: patch [${{ inputs.slot_id }}]${{ inputs.mode == 'replay' && ' (replay)' || '' }}
 
 on:
   workflow_dispatch:
-  # 定時起動: Cloudflare Cron 0 3 * * * (UTC) = 12:00 JST -> Worker -> workflow_dispatch
-  # GitHub schedule は二重起動防止のため削除。契約: docs/contracts/daily_universe_patch_cloudflare_cron_dispatch.md
+    inputs:
+      slot_id:
+        description: "予定枠（patch:YYYY-MM-DD）。復旧時も指定する"
+        required: false
+        type: string
+        default: ""
+      run_date:
+        description: "対象日 YYYY-MM-DD（空なら直近の枠）"
+        required: false
+        type: string
+        default: ""
+      mode:
+        description: "normal / recover / replay（空なら自動）"
+        required: false
+        type: string
+        default: ""
+      force:
+        description: "確定済みの当日分を作り直す"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
 
 concurrency:
-  group: daily-universe-patch
+  group: stockradar-patch
   cancel-in-progress: false
 
-env:
-  PHASE3_ROLLOUT_STAGE: "3c"
-  PHASE4_ROLLOUT_STAGE: "4c"
-
 jobs:
-  resolve_trading_day:
+  patch:
     runs-on: ubuntu-latest
-    outputs:
-      run_date: ${{ steps.resolve.outputs.run_date }}
-      is_open: ${{ steps.resolve.outputs.is_open }}
+    timeout-minutes: 20
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Resolve trading day
-        id: resolve
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        id: setup
+      - name: Run patch
+        id: run
+        timeout-minutes: 16
         env:
-          PYTHONPATH: src
-        run: |
-          set -euo pipefail
-          OUTPUT=$(python -m stockradar.jobs.resolve_trading_day)
-          RUN_DATE=$(echo "$OUTPUT" | grep "^run_date=" | cut -d= -f2)
-          IS_OPEN=$(echo "$OUTPUT" | grep "^is_open=" | cut -d= -f2)
-          echo "run_date=$RUN_DATE" >> "$GITHUB_OUTPUT"
-          echo "is_open=$IS_OPEN" >> "$GITHUB_OUTPUT"
-          echo "Resolved: run_date=$RUN_DATE, is_open=$IS_OPEN"
-
-      - name: Upsert Supabase runs row
-        env:
-          PYTHONPATH: src:.
-          RUN_DATE: ${{ steps.resolve.outputs.run_date }}
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          python scripts/storage/control_plane_cli.py upsert-run \
-            --workflow daily_universe_patch.yml \
-            --github-run-id "$GITHUB_RUN_ID" \
-            --run-date "$RUN_DATE" \
-            --status running
-
-      - name: Heartbeat (Healthchecks patch, closed day)
-        if: success() && steps.resolve.outputs.is_open != 'True'
-        continue-on-error: true
-        env:
-          PYTHONPATH: src
-          HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
-        run: |
-          set -euo pipefail
-          python -m stockradar.observability.healthchecks_heartbeat
-
-  patch_universe:
-    needs: resolve_trading_day
-    if: needs.resolve_trading_day.outputs.is_open == 'True'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: write
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Resolve monthly tag for run_date
-        id: monthly
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PYTHONPATH: src
-          RUN_DATE: ${{ needs.resolve_trading_day.outputs.run_date }}
-          PHASE4_ROLLOUT_STAGE: ${{ env.PHASE4_ROLLOUT_STAGE }}
+          SLOT_ID: ${{ inputs.slot_id }}
+          RUN_DATE: ${{ inputs.run_date }}
+          MODE: ${{ inputs.mode }}
+          FORCE: ${{ inputs.force }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
-        run: |
-          set -euo pipefail
-          : > /tmp/monthly_tags.txt
-          if [ "$PHASE4_ROLLOUT_STAGE" != "4c" ]; then
-            gh release list --limit 200 --json tagName --template '{{range .}}{{.tagName}}{{"\n"}}{{end}}' > /tmp/gh_all_tags.txt
-            grep '^monthly-' /tmp/gh_all_tags.txt > /tmp/monthly_tags.txt || true
-            if [ ! -s /tmp/monthly_tags.txt ]; then
-              echo "error: no monthly-* release tags (required before phase 4c)"
-              exit 1
-            fi
-          fi
-          RESOLVE_OUT=$(python -m stockradar.jobs.resolve_monthly_for_run_date \
-            --run-date "$RUN_DATE" \
-            --source auto \
-            --tags-file /tmp/monthly_tags.txt \
-            --phase4-rollout-stage "$PHASE4_ROLLOUT_STAGE")
-          echo "$RESOLVE_OUT"
-          MONTHLY_TAG=$(echo "$RESOLVE_OUT" | grep '^monthly_tag=' | cut -d= -f2-)
-          UV_RES=$(echo "$RESOLVE_OUT" | grep '^universe_resolution=' | cut -d= -f2-)
-          RESOLVE_SOURCE=$(echo "$RESOLVE_OUT" | grep '^monthly_resolve_source=' | cut -d= -f2-)
-          REASON=$(echo "$RESOLVE_OUT" | sed -n 's/^resolution_reason=//p')
-          mkdir -p .tmp
-          printf '%s' "$REASON" > .tmp/resolution_reason.txt
-          echo "monthly_tag=$MONTHLY_TAG" >> "$GITHUB_OUTPUT"
-          echo "universe_resolution=$UV_RES" >> "$GITHUB_OUTPUT"
-          mkdir -p data/universe/jpx/latest_release
-          FETCH_SOURCE="r2"
-          if [ "$RESOLVE_SOURCE" = "github_fallback" ] || [ "$RESOLVE_SOURCE" = "github" ]; then
-            FETCH_SOURCE="github"
-          fi
-          python scripts/storage/monthly_bus_cli.py fetch-csv \
-            --monthly-tag "$MONTHLY_TAG" \
-            --variant core \
-            --source "$FETCH_SOURCE" \
-            --local-path data/universe/jpx/latest_release/equity_domestic_core_with_name.csv
-
-      - name: Patch universe (delisted removal)
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+          HEALTHCHECKS_PATCH_PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
+          HEALTHCHECKS_PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: >-
+          exec python scripts/stockradar.py run patch
+          --slot-id="$SLOT_ID"
+          --run-date="$RUN_DATE"
+          --mode="$MODE"
+          --force="$FORCE"
+      # 本処理が閉じ損ねた実行だけを閉じる。閉じてあれば何もしない。
+      - name: Detect cancellation
+        if: cancelled()
+        run: echo "CANCELLED=true" >> "$GITHUB_ENV"
+      - name: Close unfinished run
+        id: close
+        if: (failure() || cancelled()) && steps.setup.outcome == 'success'
+        timeout-minutes: 2
         env:
-          PYTHONPATH: src
-        run: |
-          set -euo pipefail
-          RUN_DATE="${{ needs.resolve_trading_day.outputs.run_date }}"
-          MONTHLY_TAG="${{ steps.monthly.outputs.monthly_tag }}"
-          UV_RES="${{ steps.monthly.outputs.universe_resolution }}"
-          REASON="$(cat .tmp/resolution_reason.txt)"
-          python -m stockradar.jobs.patch_universe_daily \
-            --input data/universe/jpx/latest_release/equity_domestic_core_with_name.csv \
-            --run-date "$RUN_DATE" \
-            --base-release "$MONTHLY_TAG" \
-            --chosen-monthly-tag "$MONTHLY_TAG" \
-            --universe-resolution "$UV_RES" \
-            --resolution-reason "$REASON"
-
-      - name: Put patched universe cache (R2 + Supabase)
-        if: success()
-        env:
-          PYTHONPATH: src:.
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          PHASE3_ROLLOUT_STAGE: ${{ env.PHASE3_ROLLOUT_STAGE }}
+          STEP: ${{ steps.run.outcome }}
+          SLOT_ID: ${{ inputs.slot_id }}
+          RUN_DATE: ${{ inputs.run_date }}
+          MODE: ${{ inputs.mode }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
           R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
-          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_BUCKET: ${{ secrets.R2_BUCKET }}
-          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
           R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
-        run: |
-          set -euo pipefail
-          MONTHLY_TAG="${{ steps.monthly.outputs.monthly_tag }}"
-          RUN_DATE="${{ needs.resolve_trading_day.outputs.run_date }}"
-          KEY="universe-patched-${MONTHLY_TAG}-${RUN_DATE}"
-          python scripts/storage/cache_bus_cli.py put-patched \
-            --cache-key "$KEY" \
-            --monthly-tag "$MONTHLY_TAG" \
-            --run-date "$RUN_DATE" \
-            --csv-path data/universe/jpx/patched_cache/equity_domestic_core_with_name.csv \
-            --manifest-path data/universe/jpx/patched_cache/manifest.json \
-            --github-run-id "$GITHUB_RUN_ID" \
-            --source-ref "${{ github.ref }}" \
-            --json-output /tmp/patch_put_patched.json
-
-      - name: Heartbeat (Healthchecks patch)
-        if: success() && needs.resolve_trading_day.outputs.is_open == 'True'
-        continue-on-error: true
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+          HEALTHCHECKS_PATCH_PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
+          HEALTHCHECKS_PING_KEY: ${{ secrets.HEALTHCHECKS_PING_KEY }}
+        run: >-
+          python scripts/stockradar.py close patch
+          --step="$STEP"
+          --step-minutes=16
+          --cancelled="${CANCELLED:-false}"
+          --slot-id="$SLOT_ID"
+          --run-date="$RUN_DATE"
+          --mode="$MODE"
+      # 依存を導入できなかったか、close が失敗したときは Python を使わずに知らせる。
+      - name: Notify setup failure
+        if: (failure() || cancelled()) && (steps.setup.outcome != 'success' || steps.close.outcome == 'failure') && inputs.mode != 'replay'
         env:
-          PYTHONPATH: src:.
-          HEALTHCHECKS_PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
+          PING_URL: ${{ secrets.HEALTHCHECKS_PATCH_PING_URL }}
         run: |
-          set -euo pipefail
-          python -m stockradar.observability.healthchecks_heartbeat
-
-  finalize_run:
-    needs: [resolve_trading_day, patch_universe]
-    if: always()
-    runs-on: ubuntu-latest
-    env:
-      PHASE4_ROLLOUT_STAGE: "4c"
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-
-      - name: Update Supabase runs terminal status
-        env:
-          PYTHONPATH: src:.
-          GITHUB_RUN_ID: ${{ github.run_id }}
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-        run: |
-          set -euo pipefail
-          IS_OPEN="${{ needs.resolve_trading_day.outputs.is_open }}"
-          if [ "$IS_OPEN" != "True" ]; then
-            STATUS="success"
-            REASON="market_closed"
-          elif [ "${{ needs.patch_universe.result }}" = "success" ]; then
-            STATUS="success"
-            REASON=""
-          else
-            STATUS="failed"
-            REASON=""
-          fi
-          ARGS=(
-            --workflow daily_universe_patch.yml
-            --github-run-id "$GITHUB_RUN_ID"
-            --status "$STATUS"
-            --phase4-rollout-stage "$PHASE4_ROLLOUT_STAGE"
-          )
-          if [ -n "$REASON" ]; then
-            ARGS+=(--degraded-reason "$REASON")
-          fi
-          python scripts/storage/control_plane_cli.py update-run "${ARGS[@]}"
-          if [ "$STATUS" = "failed" ]; then
-            echo "::error::runs terminal status is failed; failing workflow to match Supabase"
-            exit 1
+          if [ -n "$PING_URL" ]; then
+            curl -fsS -m 10 --retry 3 -o /dev/null "${PING_URL%/}/fail"
           fi

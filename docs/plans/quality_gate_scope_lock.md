@@ -1,22 +1,15 @@
 # Quality Gate Scope Lock
 
-Gate 0 時点での対象凍結リスト:
+[ADR-006](../adr/adr-006-pipeline-rebuild.md) の範囲の変更は、2026-12-30 にリポジトリ所有者が一括で承認した。Gate 0 時点の凍結リストにあった旧ジョブと旧 CLI は削除済み。
 
-- `src/stockradar/indicators/date_anchor.py`
-- `src/stockradar/indicators/rs.py`
-- `src/stockradar/indicators/risk_adjusted.py`
-- `src/stockradar/indicators/zscore.py`
-- `src/stockradar/jobs/compute_indicators_for_core.py`
-- `src/stockradar/jobs/ensure_index_cache.py`
-- `src/stockradar/jobs/ensure_core_cache.py`
-- `scripts/run_monthly.py`
-- `tests/`
-- `.github/workflows/test.yml`
-- `.github/workflows/daily.yml`
-- `.github/workflows/monthly.yml`
-- `pyproject.toml`
+以後、次の変更には明示の承認が要る。
 
-例外ルール:
+- `config/metrics/` のカタログと指標の計算式（`src/stockradar/engine/`、`src/stockradar/indicators/`）
+- `config/price_store.yaml` の調整方針
+- `config/universe.yaml` の選定基準
+- `config/data_sources.yaml` へのデータ源の追加と許諾状態の変更
+- `config/storage_lifecycle.yaml` の保持期間の短縮
+- 書込み許可表、DB 権限、Web の認可
+- `.github/workflows/` の権限と `config/schedule.yaml` の `workflow_policy`
 
-- 品質ゲート成立に必須な文書追加（`docs/contracts/*`, `tests/TEST_RELOCATION_MAP.md`, workflow 説明文書）は許可。
-- それ以外の新規変更は明示承認が必要。
+障害対応のための `config/price_overrides.yaml`、`freshness.override`、`delisted.acknowledged_removals`、機能フラグの操作は [運用手順](../operations/adr006_runbook.md) に従う。

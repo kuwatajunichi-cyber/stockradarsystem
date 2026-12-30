@@ -1,25 +1,7 @@
-/** Fail-closed GetObject mint. Ports match stockradar.storage.signed_url. */
+/** Fail-closed GetObject mint. BFF は Web バンドルの物理キーだけを発行する。 */
+import { BENCHMARKS, isIsoDate, isSha256, isUuid } from "../../shared/protocol.js";
 
-export const KNOWN_OBJECT_PREFIXES = [
-  "published/",
-  "runs/",
-  "cache/",
-  "monthly/",
-  "derived-snapshots/",
-  "derived-series/",
-  "derived-inputs/",
-  "derived-web-asof/",
-  "0011_work/",
-  "0012_paid/",
-];
-
-export const ALLOWED_SOURCE_TABLES = new Set([
-  "artifact_index",
-  "cache_index",
-  "publish_status",
-  "derived_object_index",
-  "monthly_snapshots",
-]);
+export const ALLOWED_SOURCE_TABLES = new Set(["derived_object_index"]);
 
 export const TTL_DEFAULT_SECONDS = 300;
 export const TTL_MIN_SECONDS = 60;
@@ -56,16 +38,28 @@ const REASONS = new Set([
   REASON_REQUEST_ID_CONFLICT,
 ]);
 
-export function objectKeyPrefixOk(objectKey) {
-  const key = String(objectKey || "").trim();
-  if (!key || key.startsWith("/") || key.includes("..")) return false;
-  return KNOWN_OBJECT_PREFIXES.some((p) => key.startsWith(p));
+/** 行の値から期待される物理キーを組み立てる。値が不正なら null。 */
+export function expectedBundleKey({ metric_set_version_id, benchmark, trade_date, generation_id, sha256 }) {
+  if (!isUuid(metric_set_version_id) || !isUuid(generation_id) || !BENCHMARKS.includes(benchmark) ||
+      !isIsoDate(trade_date) || !isSha256(sha256)) return null;
+  return `derived-web-asof/metric-set=${metric_set_version_id}/benchmark=${benchmark}/as-of=${trade_date}/` +
+    `generation=${generation_id}/bundle-sha256=${sha256}.json.gz`;
 }
 
 export function sourceTableAllowed(sourceTable) {
   const table = String(sourceTable || "").trim();
   if (!table) return true;
   return ALLOWED_SOURCE_TABLES.has(table);
+}
+
+export function isR2Url(value) {
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && !u.username && !u.password && !u.port &&
+      /^[a-z0-9-]+(\.(eu|fedramp))?\.r2\.cloudflarestorage\.com$/.test(u.hostname);
+  } catch {
+    return false;
+  }
 }
 
 export function normalizeTtl(ttlSeconds) {
@@ -192,7 +186,12 @@ export async function mintGet(request, ports) {
   const status = String(ref.status || "").trim();
   if (status === "orphan") return await deny(REASON_ORPHAN, resolvedKey, ref);
   if (status !== "committed") return await deny(REASON_NOT_COMMITTED, resolvedKey, ref);
-  if (!objectKeyPrefixOk(resolvedKey)) return await deny(REASON_PREFIX_REJECTED, resolvedKey, ref);
+  if (ref.source_table !== "derived_object_index") return await deny(REASON_IDENTITY_MISMATCH, resolvedKey, ref);
+  if (typeof resolvedKey !== "string" || !resolvedKey.startsWith("derived-web-asof/")) {
+    return await deny(REASON_PREFIX_REJECTED, resolvedKey, ref);
+  }
+  if (!isSha256(ref.sha256)) return await deny(REASON_CHECKSUM_MISMATCH, resolvedKey, ref);
+  if (resolvedKey !== expectedBundleKey(ref)) return await deny(REASON_PREFIX_REJECTED, resolvedKey, ref);
 
   const existingRaw = await ports.audit.getByRequestId(requestId);
   const existing = Array.isArray(existingRaw) ? existingRaw : [];
@@ -227,10 +226,8 @@ export async function mintGet(request, ports) {
   }
   const headSize = head.size_bytes == null ? null : Number(head.size_bytes);
   const headSha = head.byte_sha256 ? String(head.byte_sha256).trim().toLowerCase() : null;
-  if (ref.size_bytes != null && headSize != null && Number(ref.size_bytes) !== headSize) {
-    return await deny(REASON_CHECKSUM_MISMATCH, resolvedKey, ref);
-  }
-  if (ref.sha256 && headSha && String(ref.sha256).trim().toLowerCase() !== headSha) {
+  const refSize = ref.size_bytes == null ? null : Number(ref.size_bytes);
+  if (!Number.isInteger(refSize) || refSize <= 0 || refSize !== headSize || headSha !== ref.sha256) {
     return await deny(REASON_CHECKSUM_MISMATCH, resolvedKey, ref);
   }
 
@@ -240,10 +237,10 @@ export async function mintGet(request, ports) {
   if (!signedUrl || signedUrl.includes(" ")) {
     throw new Error("presign returned empty URL");
   }
-  if (!signedUrl.includes("r2.cloudflarestorage.com")) {
+  if (!isR2Url(signedUrl)) {
     throw new Error("presign host is not R2 S3 API domain");
   }
-  const shaOut = ref.sha256 ? String(ref.sha256).trim() : headSha;
+  const shaOut = ref.sha256;
   let stored;
   if (refreshRow) {
     stored = await ports.audit.updateIssued(refreshRow.id, {
@@ -279,6 +276,8 @@ export async function mintGet(request, ports) {
     object_key: resolvedKey,
     expires_at_utc: expiresS,
     signed_url: signedUrl,
+    sha256: shaOut,
+    size_bytes: refSize,
     request_id: requestId,
   };
 }

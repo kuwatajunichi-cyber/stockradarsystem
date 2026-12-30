@@ -1,0 +1,28 @@
+{
+  "bags": {
+    "a": {"favorites": {"lists": [{"id": "l1", "name": "A", "hue": 0, "codes": ["7203", "1301"]}, {"id": "l2", "name": "B", "hue": 1, "codes": ["1301"]}], "codes": ["9999"]}, "display": {"bench": "topix"}},
+    "b": {"favorites": {"lists": [{"id": "l1", "name": "A", "hue": 0, "codes": ["6758"]}]}},
+    "c": {"favorites": {"lists": [{"id": "l1", "name": "A", "hue": 0, "codes": ["9984"]}]}},
+    "empty": {"favorites": {"lists": []}},
+    "long_name": {"favorites": {"lists": [{"id": "l1", "name": "あいうえおかきくけこさしすせそたちつてとな", "codes": []}]}},
+    "dup_id": {"favorites": {"lists": [{"id": "l1", "name": "A", "codes": []}, {"id": "l1", "name": "B", "codes": []}]}},
+    "dup_code": {"favorites": {"lists": [{"id": "l1", "name": "A", "codes": ["1301", "1301"]}]}},
+    "bad_code": {"favorites": {"lists": [{"id": "l1", "name": "A", "codes": ["<b>x</b>"]}]}}
+  },
+  "steps": [
+    {"expected": 0, "batch": 1, "bag": "empty", "writer": "legacy", "status": "invalid", "reason": "favorites_lists_empty"},
+    {"expected": 0, "batch": 1, "bag": "long_name", "status": "invalid", "reason": "list_name_invalid"},
+    {"expected": 0, "batch": 1, "bag": "dup_id", "status": "invalid", "reason": "list_id_duplicate"},
+    {"expected": 0, "batch": 1, "bag": "dup_code", "status": "invalid", "reason": "code_duplicate"},
+    {"expected": 0, "batch": 1, "bag": "bad_code", "status": "invalid", "reason": "code_invalid"},
+    {"expected": 0, "batch": 1, "bag": "a", "writer": "legacy", "status": "applied", "revision": 1, "codes": ["1301", "7203"]},
+    {"expected": 1, "batch": 2, "bag": "b", "writer": "legacy", "status": "applied", "revision": 2},
+    {"expected": 2, "batch": 3, "bag": "a", "status": "applied", "revision": 3},
+    {"expected": 2, "batch": 4, "bag": "b", "status": "conflict", "revision": 3},
+    {"expected": 3, "batch": 5, "bag": "b", "status": "applied", "revision": 4},
+    {"expected": 2, "batch": 3, "bag": "c", "status": "applied", "revision": 3, "replayed": true, "codes": ["1301", "7203"]},
+    {"expected": 4, "batch": 6, "bag": "c", "writer": "legacy", "status": "client_upgrade_required", "revision": 4},
+    {"expected": 4, "batch": 7, "bag": "c", "writer": "legacy", "status": "client_upgrade_required", "revision": 4}
+  ],
+  "final": {"revision": 4, "codes": ["6758"], "notice_codes": ["9984"], "history": 5}
+}

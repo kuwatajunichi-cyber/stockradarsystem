@@ -1,0 +1,42 @@
+# 実行経路（src/stockradar/pipeline）の設定。契約: docs/contracts/adr006_pipeline.md
+
+# 公開物とバンドルの保持期間は config/distribution.yaml と config/storage_lifecycle.yaml に従う。
+
+# 入力が使った価格ストア世代を保護する日数。
+pin_days: 90
+
+# 内部期限（分）。超えると timeout で終える。workflow の実行ステップの timeout-minutes より短くする。
+# daily の prepare は開始処理を含む。events だけは超えても代替で続行する。
+deadlines:
+  daily: {prepare: 55, events: 25, finalize: 25}
+  patch: 13
+  monthly: 135
+  maintenance: 75
+
+# イベント段を動かす子プロセス。時間の上限は deadlines.daily.events。
+events_process:
+  memory_mb: 3072
+
+regenerate:
+  max_days: 10
+  # 1 日分の再生成に見込む容量（バイト）。
+  bytes_per_day: 12000000
+  # 一括再生成を受け付けない時間帯（JST、営業日のみ）。
+  blackout_jst: ["11:30", "18:30"]
+  # 再生成・価格を取り直さない訂正・backfill で原本の行が欠けてよい上限。
+  max_missing_rows: 9
+
+backfill:
+  max_days: 60
+
+projection:
+  # snapshot と突き合わせる直近の日数。
+  compare_days: 5
+
+migration:
+  # 再生成対象として取り込む最初の日。これより前の release 資産は archive にだけ残す。
+  import_from: "2026-07-02"
+  # 旧キャッシュのうち取り込む世代（最古の固定キー、各月末、最新）。
+  legacy_cache_prefix: cache/ohlc-store-zip-v2/
+  legacy_fixed_cache: cache/ohlc-store-zip-v2/ohlc_store.zip
+  legacy_cache_key: ohlc-store-zip-v2

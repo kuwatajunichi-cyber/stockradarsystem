@@ -4,7 +4,11 @@ import json
 
 import pandas as pd
 
+import pytest
+
 from stockradar.utils.research_prompt_block import format_research_prompt_block
+
+pytestmark = pytest.mark.unit
 
 
 def test_format_research_prompt_block_substitutes_frame() -> None:

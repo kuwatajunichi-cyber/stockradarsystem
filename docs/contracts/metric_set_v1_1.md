@@ -1,5 +1,7 @@
 # metric_set_v1_1 draft catalog
 
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_engine.md](adr006_engine.md) と食い違う部分はそちらを優先する。
+
 **Adopt token:** `metric_set_v1_1`
 **Status:** Production-metrics **adoption** of `rs_sma75_topix` / `rs_sma75_nikkei` as the next set. ADR-004 **draft**. This file does not CAS. Ops CAS of the production pointer is recorded in `phase5_gate_status.yaml`, not here.
 **Active YAML:** first-live full set is `config/metrics/metric_set_v1_1.yaml`. Do not grow `metric_set_v1.yaml` / `metric_set_v1_free.yaml` in place.

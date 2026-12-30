@@ -7,6 +7,16 @@
 - プロダクト設計の意思決定そのものは `docs/MVPdesignDoc_v1.2.md` や ADR 等を参照してください。
 - **ローソク記述子・制限値幅の設計正本**は `docs/` 直下の [OHLC_desripter_v1.3.md](../OHLC_desripter_v1.3.md) と [JPX_limitTable.md](../JPX_limitTable.md)（本ディレクトリには置かない）。
 
+## ADR-006 で変わった点
+
+収録ファイルは [ADR-006](../adr/adr-006-pipeline-rebuild.md) より前に書かれている。次の点は現行の実装と異なる。
+
+- **選定**: 売買代金の中央値が 2,000 万円以上で編入し、1,600 万円以上なら継続する。取得に失敗した銘柄は IPO 扱いにせず、前回の所属を最長 2 か月保つ（[選定契約](../contracts/adr006_selection.md)）。
+- **価格調整**: 分割と配当の調整を、計算日時点までの分だけ適用する（[価格契約](../contracts/adr006_prices.md)）。
+- **イベント**: CSV に `event_status` 列が増えた。取得できなかった場合は `unavailable`（`event_cause_type` は `U`）、収集していない場合は `not_collected`（`N`）となり、「材料不明」とは区別する（[イベント契約](../contracts/adr006_events.md)）。
+- **外部リンク**: 許可するホストは `config/link_policy.json` で定める。
+- **XLSX**: シート保護にパスワードを使わない。
+
 ## 収録ファイル（例）
 
 | ファイル | 内容の目安 |

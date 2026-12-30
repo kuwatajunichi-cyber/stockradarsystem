@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
+
 import pytest
+
+pytestmark = pytest.mark.unit
 
 _REPO = Path(__file__).resolve().parents[1]
 _STATIC = _REPO / "workers" / "web-ui-static"
 _DISPATCHER = _REPO / "workers" / "github-cron-dispatcher" / "wrangler.toml"
 _WRANGLER = _STATIC / "wrangler.jsonc"
-_HTML = _STATIC / "assets" / "index.html"
-_JS = _STATIC / "src" / "index.js"
+_HTML = _STATIC / "ui" / "index.html"
+_JS = _STATIC / "src" / "handler.js"
+_LIB = _STATIC / "ui" / "lib"
 _README = _STATIC / "README.md"
 
 _FORBIDDEN = (
@@ -30,15 +35,14 @@ def test_web_ui_static_workers_dev_true_and_isolated() -> None:
     cfg = json.loads(_WRANGLER.read_text(encoding="utf-8"))
     assert cfg["name"] == "web-ui-static"
     assert cfg["workers_dev"] is True
-    assert cfg["assets"]["directory"] == "./assets"
+    assert cfg["assets"]["directory"] == "./dist"
     assert cfg["assets"]["binding"] == "ASSETS"
-    assert cfg["vars"]["LOGIN_SHELL"] == "0"
     assert "https://wocvepixlzqupasoipbk.supabase.co" in cfg["vars"]["SUPABASE_URL"]
     dispatcher = _DISPATCHER.read_text(encoding="utf-8")
     assert "workers_dev = false" in dispatcher
     assert "github-cron-dispatcher" in dispatcher
     readme = _README.read_text(encoding="utf-8")
-    assert "npx wrangler deploy --config workers/web-ui-static/wrangler.jsonc" in readme
+    assert "deploy_web.yml" in readme
     assert "workers_dev" in readme
 
 
@@ -46,10 +50,11 @@ def test_web_ui_static_workers_dev_true_and_isolated() -> None:
 def test_web_ui_static_login_shell_t5_copy_no_secrets() -> None:
     html = _HTML.read_text(encoding="utf-8")
     js = _JS.read_text(encoding="utf-8")
-    live = (_STATIC / "assets" / "live.js").read_text(encoding="utf-8")
-    chrome_js = (_STATIC / "assets" / "chrome.js").read_text(encoding="utf-8")
-    chrome_css = (_STATIC / "assets" / "chrome.css").read_text(encoding="utf-8")
-    blob = html + "\n" + js + "\n" + live + "\n" + chrome_js + "\n" + chrome_css
+    live = (_STATIC / "ui" / "live.js").read_text(encoding="utf-8")
+    chrome_js = (_STATIC / "ui" / "chrome.js").read_text(encoding="utf-8")
+    chrome_css = (_STATIC / "ui" / "theme.css").read_text(encoding="utf-8")
+    auth = (_LIB / "auth-machine.js").read_text(encoding="utf-8")
+    blob = html + "\n" + js + "\n" + live + "\n" + auth + "\n" + chrome_js + "\n" + chrome_css
     assert "\u30ed\u30b0\u30a4\u30f3\u3057\u3066\u304f\u3060\u3055\u3044" in html
     assert "\u5229\u7528\u3067\u304d\u307e\u305b\u3093" in html
     assert "\u4e00\u6642\u7684\u306b\u5229\u7528\u3067\u304d\u307e\u305b\u3093" in html
@@ -76,56 +81,40 @@ def test_web_ui_static_worker_does_not_mint() -> None:
 
 
 def test_app_js_reads_event_news_bundle() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    assert "function eventNewsItems" in app
-    assert "row.event_news_bundle" in app
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    events = (_LIB / "events.js").read_text(encoding="utf-8")
+    assert "function eventNewsItems" in events
+    assert "row.event_news_bundle" in events
     assert 'state.allKeys.includes("event_news_bundle")' in app
 
 
 @pytest.mark.unit
 def test_bundle_commit_watch_updates_stamp_dates_and_notice() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    live = (_STATIC / "assets" / "live.js").read_text(encoding="utf-8")
+    # 振る舞い（間隔・版の比較・切替）は workers/web-ui-static/test と e2e で確かめる。
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    live = (_STATIC / "ui" / "live.js").read_text(encoding="utf-8")
     html = _HTML.read_text(encoding="utf-8")
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
-    watch = app.split("async function refreshBundleIndex", 1)[1].split("function startBundleWatch", 1)[0]
-    fetch = app.split("async function bffFetch", 1)[1].split("async function gunzipJson", 1)[0]
-    assert 'bffFetch("/v1/dates")' in watch
-    assert "/v1/mint" not in watch
-    assert "BUNDLE_WATCH_MS = 300000" in app
-    assert 'err.t5 === "login" && !liveCtx()' in watch
-    assert "__webUiFreshAccessToken" in fetch
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
+    watch = app.split("function startWatch", 1)[1].split("function bindUi", 1)[0]
+    assert "s.api.dates({ include: asOf })" in watch
+    assert "mint" not in watch and "loader.load" not in watch
     assert "refreshSession" in live
     assert "onAuthStateChange" in live
     assert "ACCESS_TOKEN_REFRESH_MS = 330000" in live
-    assert "window.__webUiFreshAccessToken" in live
-    assert "function bundleWatchOpen" in app
-    assert 'timeZone: "Asia/Tokyo"' in app
-    assert "weekday === \"Sat\" || weekday === \"Sun\"" in app
-    assert "minutes >= 16 * 60 && minutes < 22 * 60" in app
-    assert "if (!bundleWatchOpen()) return;" in watch
-    assert "function applyBundleIndex" in app
-    assert "startBundleWatch(datesPayload)" in app
     assert 'id="bundle-notice"' in html
-    assert 'id="bundle-notice-dismiss"' in html
-    assert 'id="bundle-notice-switch" size="xs" appearance="filled-outlined" variant="neutral"' in html
-    assert 'id="bundle-notice-dismiss" size="xs" appearance="filled-outlined" variant="neutral"' in html
+    for name in ("reload", "switch", "dismiss"):
+        assert f'id="bundle-notice-{name}" size="xs" appearance="filled-outlined" variant="neutral"' in html
     assert "このデータに切り替える" in html
     assert ".bundle-notice[hidden]" in css
     assert "#bundle-notice-dismiss { margin-left:auto; }" in css
-    switch = app.split("async function switchToNoticedBundle", 1)[1].split("function showBundleNotice", 1)[0]
-    assert "loadSnapshot(String(notice.trade_date))" in switch
-    assert "bundle-notice-switch" in app.split("function startBundleWatch", 1)[1].split("async function boot", 1)[0]
-    notice = app.split("function showBundleNotice", 1)[1].split("function applyBundleIndex", 1)[0]
+    notice = app.split("function renderBundleNotice", 1)[1].split("function mergeDates", 1)[0]
     assert "基準日の選択肢に追加しました" not in notice
     assert "その基準日を選ぶまでそのままです" not in notice
     assert 'のデータが配信されました。"' in notice
-    assert "function showSampleBundleNotice" in app
-    assert "window.__WEB_UI_SAMPLE_BUNDLE_NOTICE" in app
 
 
 def test_signed_cf_uses_value_before_display_rounding() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     formatter = (_STATIC / "ui" / "conditional-format.js").read_text(encoding="utf-8")
     proto = (
         _REPO / "prototypes" / "web-ui-webawesome" / "src" / "conditional-format.js"
@@ -145,8 +134,8 @@ def test_signed_cf_uses_value_before_display_rounding() -> None:
 
 @pytest.mark.unit
 def test_kabutan_embed_loads_each_destination_once() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    html = (_STATIC / "assets" / "index.html").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    html = (_STATIC / "ui" / "index.html").read_text(encoding="utf-8")
     fn = app.split("function kabutanEmbedUrl", 1)[1].split("function isKabutanEmbedUrl", 1)[0]
     assert 'host !== "kabutan.jp" && host !== "www.kabutan.jp"' in fn
     assert "if (parsed.hash) return url;" in fn
@@ -155,7 +144,7 @@ def test_kabutan_embed_loads_each_destination_once() -> None:
     key_fn = app.split("function embedDestinationKey", 1)[1].split("function assignFrameOnce", 1)[0]
     assert 'parsed.hash = ""' in key_fn
     apply = app.split("function applyKabutanUrl", 1)[1].split("function syncCandTabs", 1)[0]
-    assert "assignFrameOnce($(\"kabutan-frame\"), embedUrl, \"kabutanShownKey\")" in apply
+    assert 'assignFrameOnce($("kabutan-frame"), kabutanEmbedUrl(url), "kabutanShownKey")' in apply
     assert "assignFrameOnce" in app
     assert "if (state[keyName] === key) return;" in app
     assert "onEmbedFrameLoad" not in app
@@ -163,25 +152,24 @@ def test_kabutan_embed_loads_each_destination_once() -> None:
     assert "\\u4eba\\u9593\\u78ba\\u8a8d\\u304c\\u3053\\u306e\\u67a0" not in app
     empty = app.split("function showWebEmpty", 1)[1].split("function showWebBlocked", 1)[0]
     assert "kabutan.src" not in empty
-    assert "other.src = \"about:blank\"" in empty
     assert 'id="kabutan-frame"' in html
-    assert 'id="embed-frame"' in html
+    assert 'id="embed-frame"' not in html
     kabutan_tag = html.split('id="kabutan-frame"', 1)[1].split(">", 1)[0]
     assert "sandbox" not in kabutan_tag
-    assert "sandbox=" in html.split('id="embed-frame"', 1)[1].split(">", 1)[0]
+    assert 'frame.setAttribute("sandbox", EMBED_SANDBOX)' in (_LIB / "links.js").read_text(encoding="utf-8")
 
 
 def test_news_tab_open_button_uses_bundle_url() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     fn = app.split("function kabutanUrl", 1)[1].split("function setKabutanActive", 1)[0]
     assert "eventNewsItems(row)" in fn
     assert 'row["event_news_"' not in fn
-    assert 'openBtn.classList.toggle("hidden", !url)' in app
+    assert 'openBtn.classList.toggle("hidden", !setExternalHref(openBtn, url))' in app
 
 
 def test_name_cell_breaks_before_halfwidth_katakana_suffix() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
     assert "function nameCellHtml" in app
     assert r"/^(.*?)([\uFF61-\uFF9F]+)$/" in app
     assert 'baseKey === "name"' in app
@@ -194,10 +182,11 @@ def test_name_cell_breaks_before_halfwidth_katakana_suffix() -> None:
 
 
 def test_app_js_escapes_bundle_html() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     proto = (_REPO / "prototypes" / "web-ui-asof" / "web" / "app.js").read_text(encoding="utf-8")
+    assert "function safeHttpUrl" in proto
+    assert "externalLinkHtml(v," in app
     for blob in (app, proto):
-        assert "function safeHttpUrl" in blob
         assert "escapeHtml(row.name || \"\")" in blob
         assert "return '<a href=\"' + String(v)" not in blob
         assert "return v == null ? \"\" : escapeHtml(String(v));" in blob
@@ -209,8 +198,8 @@ def test_app_js_escapes_bundle_html() -> None:
 @pytest.mark.unit
 def test_web_ui_uses_native_dialog_popover_and_keeps_colors() -> None:
     html = _HTML.read_text(encoding="utf-8")
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
     render_table = app.split("function renderTable")[1].split("function yZ")[0]
     assert '<dialog id="filter-modal"' in html
     assert '<dialog id="cols-modal"' in html
@@ -238,7 +227,7 @@ def test_web_ui_uses_native_dialog_popover_and_keeps_colors() -> None:
 
 
 def test_app_js_accel_cf_pm1_and_extra_last_bar() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     html = _HTML.read_text(encoding="utf-8")
     pm5, _, rest = app.partition("const CF_PM5")
     pm1_src, _, pm1_rest = rest.partition("const CF_PM1")
@@ -250,7 +239,7 @@ def test_app_js_accel_cf_pm1_and_extra_last_bar() -> None:
     assert "information_ratio" in app
     assert "function reconcileVisibleKeys" in app
     assert "defaultKeysSnapshot" in app
-    assert "colFilters: state.colFilters" in app
+    assert 'saveSetting("colFilters", clean)' in app
     assert "function isTextFilterCol" in app
     assert "function openTextFilterMenu" in app
     assert 'filt.op === "contains"' in app
@@ -269,21 +258,21 @@ def test_app_js_accel_cf_pm1_and_extra_last_bar() -> None:
     assert "universeHitsForCode" not in app
     assert "universe_index" not in app
     assert "function updateDataStamp" in app
-    assert "committed_at_utc" in app
+    assert "committed_at_utc" in (_LIB / "api.js").read_text(encoding="utf-8")
     assert "function makeFavStarButton" in app
     assert 'data-chart-fav' in app
-    assert "schedulePrefsSave();" in app.split("function renderColsPanel")[1].split("function renderLegend")[0]
+    assert 'saveSetting("columns"' in app.split("function renderColsPanel")[1].split("function renderLegend")[0]
     assert "requestViewRefresh();" in app.split("function renderColsPanel")[1].split("function renderLegend")[0]
-    assert "schedulePrefsSave();" in app.split("function saveTabSettings")[1].split("function openTabSettingsModal")[0]
+    assert 'saveSetting("tabSettings"' in app.split("function saveTabSettings")[1].split("function openTabSettingsModal")[0]
     assert "function requestViewRefresh" in app
     assert "function stickyColClass" in app
     assert "function scheduleStickyColOffsets" in app
     assert "sticky-col-code" in app
     assert 'selected ? "accent"' in app
     assert "function closeAccountMenu" in app
-    assert "function normalizeFavLists" in app
+    assert "function applyFavBag" in app
     assert "function openFavFlyout" in app
-    assert "const FAV_LIST_MAX = 12" in app
+    assert "const FAV_LIST_MAX = LIMITS.lists" in app
     assert "function syncFavCreateFields" in app
     assert "function favCodeAddAtCap" in app
     assert "最大数に達しています" in app
@@ -336,9 +325,9 @@ def test_app_js_accel_cf_pm1_and_extra_last_bar() -> None:
 @pytest.mark.unit
 def test_web_ui_static_boot_progress_hides_login_until_session() -> None:
     html = _HTML.read_text(encoding="utf-8")
-    live = (_STATIC / "assets" / "live.js").read_text(encoding="utf-8")
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
+    live = (_STATIC / "ui" / "live.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
     assert 'id="login-shell" hidden' in html
     assert 'id="app-root" hidden' in html
     assert 'id="boot-progress"' in html
@@ -388,47 +377,40 @@ def test_web_ui_static_boot_progress_hides_login_until_session() -> None:
     assert "max-width: 28rem" in css
     assert "view-busy-slide" in css
     assert "signOut" in live
-    assert "window.__webUiLogout" in live
+    assert "logout: () => machine.logout()" in live
     assert "function requestViewRefresh" in app
     assert "読み込み中" in html
-    assert "#boot-progress[hidden]" in html
+    assert "#boot-progress[hidden]" in (_STATIC / "ui" / "shell.css").read_text(encoding="utf-8")
     bar_css = css.split("#boot-progress-bar")[1].split("}")[0]
     assert "width:100%" in bar_css.replace(" ", "")
     assert "width:8%" not in bar_css.replace(" ", "")
-    assert "function revealLoginForm" in live
-    assert "window.__webUiProgress" in live
-    assert "bindLoginForm" in live
-    boot_fn = live.split("async function boot()")[1]
-    assert "getSession" in boot_fn
-    assert boot_fn.index("getSession") < boot_fn.index("revealLoginForm()")
-    assert "if (session)" in boot_fn
-    assert boot_fn.index("if (session)") < boot_fn.index("revealLoginForm()")
-    assert "function bootProgress" in app
-    assert "function readBodyWithProgress" in app
-    assert "content-length" in app
+    auth = (_LIB / "auth-machine.js").read_text(encoding="utf-8")
+    boot_fn = auth.split("async function start()")[1]
+    assert boot_fn.index("getSession") < boot_fn.index('go("signed_out")')
+    assert 'if (session) await enter();' in boot_fn
+    assert "bootProgress(" in app
+    assert "content-length" in (_LIB / "api.js").read_text(encoding="utf-8")
     assert "signed_url" not in html
     assert "object_key" not in html
 
 
 @pytest.mark.unit
-def test_web_ui_static_bundles_webawesome_only() -> None:
+def test_web_ui_static_bundles_pinned_dependencies() -> None:
     package = json.loads((_STATIC / "package.json").read_text(encoding="utf-8"))
     html = _HTML.read_text(encoding="utf-8")
-    chrome_js = (_STATIC / "assets" / "chrome.js").read_text(encoding="utf-8")
-    chrome_css = (_STATIC / "assets" / "chrome.css").read_text(encoding="utf-8")
     ui_chrome = (_STATIC / "ui" / "chrome.js").read_text(encoding="utf-8")
     theme = (_STATIC / "ui" / "theme.css").read_text(encoding="utf-8")
     formatter = (_STATIC / "ui" / "conditional-format.js").read_text(encoding="utf-8")
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     vite = (_STATIC / "vite.config.js").read_text(encoding="utf-8")
-    blob = html + "\n" + chrome_js + "\n" + chrome_css + "\n" + ui_chrome
+    blob = html + "\n" + theme + "\n" + ui_chrome
 
-    assert package["dependencies"] == {"@awesome.me/webawesome": "3.14.0"}
-    assert package["devDependencies"] == {"vite": "8.3.2"}
-    assert 'outDir: "assets"' in vite
-    assert "emptyOutDir: false" in vite
-    assert 'href="/chrome.css"' in html
-    assert 'src="/chrome.js"' in html
+    assert set(package["dependencies"]) == {"@awesome.me/webawesome", "@supabase/supabase-js"}
+    for version in (*package["dependencies"].values(), *package["devDependencies"].values()):
+        assert re.fullmatch(r"\d+\.\d+\.\d+", version)
+    assert 'outDir: here("./dist")' in vite
+    assert "emptyOutDir: true" in vite
+    assert '<script type="module" src="/main.js"></script>' in html
     assert 'class="wa-dark"' in html
     assert "<wa-card" in html
     assert "<wa-input" in html
@@ -438,8 +420,8 @@ def test_web_ui_static_bundles_webawesome_only() -> None:
     assert "<wa-dialog" in html
     assert "<wa-tab-group" in html
     assert "dialog/dialog.js" in ui_chrome
-    assert "StockRadarChrome" in chrome_js
-    assert "wa-button" in chrome_js
+    assert "StockRadarChrome" in ui_chrome
+    assert "wa-button" in ui_chrome
     assert "Yu Gothic UI" in theme
     assert "color-mix(in oklab, var(--wa-color-gray-05), black 20%)" in theme
     assert "--surface-raised: #0d1924" in theme
@@ -478,13 +460,13 @@ def test_web_ui_static_bundles_webawesome_only() -> None:
     assert "sameCodeList" in render_table
     assert "requestViewRefresh" in app
     assert 'id="view-busy"' in html
-    assert "surface-cf-number" in chrome_css
+    assert "surface-cf-number" in theme
     assert ".chart-hover-cell.surface-cf-number" in theme
-    assert "hsl(var(--cell-hue)/var(--cell-alpha))" in chrome_css.replace(" ", "")
-    assert ".chart-card [data-chart-title]" in chrome_css
+    assert "hsl(var(--cell-hue)/var(--cell-alpha))" in theme.replace(" ", "")
+    assert ".chart-card [data-chart-title]" in theme
     assert "dataset.chartFav" in ui_chrome
     assert "chart-card-head" in theme
-    assert "font-weight:400" in chrome_css.replace(" ", "")
+    assert "font-weight:400" in theme.replace(" ", "")
     assert ".chart-card wa-card::part(header)" in theme
     assert ".chart-card wa-card::part(body)" in theme
     assert "padding: 12px" in theme.split(".chart-card wa-card::part(header)")[1].split("}")[0]
@@ -505,23 +487,22 @@ def test_web_ui_static_bundles_webawesome_only() -> None:
     ):
         assert forbidden not in blob
     for token in _FORBIDDEN:
-        assert token.lower() not in chrome_js.lower()
-        assert token.lower() not in chrome_css.lower()
+        assert token.lower() not in ui_chrome.lower()
+        assert token.lower() not in theme.lower()
 
 
 @pytest.mark.unit
 def test_app_js_composes_price_text_from_candle_labels() -> None:
-    html = _HTML.read_text(encoding="utf-8")
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    dictionary = (_STATIC / "assets" / "price-text.js").read_text(encoding="utf-8")
-    assert '<script src="/price-text.js"></script>' in html
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    dictionary = (_STATIC / "ui" / "price-text.js").read_text(encoding="utf-8")
+    assert 'from "./price-text.js"' in app
     assert "function displayPriceText" in app
     assert "displayPriceText(row)" in app
     assert "row.price_text" not in app.split("function cellStyle")[1].split("function mapKey")[0]
     assert "function priceTextAvailable" in app
     assert "function orderVisibleKeys" in app
     assert 'state.allKeys.includes("candle_labels")' in app
-    assert "window.StockRadarPriceText" in dictionary
+    assert "export const StockRadarPriceText" in dictionary
     assert '["GAP_UP", "\u4e0a\u7a93\uff0b"]' in dictionary
     assert '["GAP_DOWN", "\u4e0b\u7a93\uff0b"]' in dictionary
     assert "function fromLabels" in dictionary
@@ -532,7 +513,7 @@ def test_app_js_composes_price_text_from_candle_labels() -> None:
     assert 'partSpan("a"' in dictionary
     assert 'body === "丸坊主"' in dictionary
     assert "price-part-span" in dictionary
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
     assert "width: calc(3em + 106px);" in css
     assert "width: 62px;" in css
     assert "width: 44px;" in css
@@ -573,8 +554,8 @@ def test_app_js_composes_price_text_from_candle_labels() -> None:
 
 @pytest.mark.unit
 def test_filter_and_favorite_fields_opt_out_of_password_ui() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    live = (_STATIC / "assets" / "live.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    live = (_STATIC / "ui" / "live.js").read_text(encoding="utf-8")
     assert "function markNonCredentialInput" in app
     assert 'node.autocomplete = "off"' in app
     assert 'node.setAttribute("data-form-type", "other")' in app
@@ -597,17 +578,13 @@ def test_filter_and_favorite_fields_opt_out_of_password_ui() -> None:
     assert 'blurTextFieldInside("#fav-lists-modal")' in app
     assert "function setLoginCredentialArmed" in live
     assert "loginCredentialGeneration" in live
-    reveal = live.split("function revealLoginForm")[1].split("function showTemporary")[0]
-    assert "setLoginCredentialArmed(true)" in reveal
-    enter = live.split("function enterApp")[1].split("async function boot")[0]
-    assert "setLoginCredentialArmed(false)" in enter
-    boot = live.split("async function boot")[1]
-    assert boot.index("setLoginCredentialArmed(false)") < boot.index("revealLoginForm()")
+    render = live.split("function render(s)")[1].split("const machine")[0]
+    assert render.index("setLoginCredentialArmed(false)") < render.index("setLoginCredentialArmed(s.form)")
 
 
 @pytest.mark.unit
 def test_fav_membership_patches_table_and_chart_stars() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
     persist = app.split("function persistFavLists")[1].split("function patchFavCell")[0]
     assert "if (opts.refresh || state.favOnly) requestViewRefresh();" in persist
     assert "else if (opts.code) patchFavCell" not in persist
@@ -619,9 +596,9 @@ def test_fav_membership_patches_table_and_chart_stars() -> None:
 
 @pytest.mark.unit
 def test_web_ui_yields_long_work_and_scales_text() -> None:
-    app = (_STATIC / "assets" / "app.js").read_text(encoding="utf-8")
-    css = (_STATIC / "assets" / "styles.css").read_text(encoding="utf-8")
-    html = (_STATIC / "assets" / "index.html").read_text(encoding="utf-8")
+    app = (_STATIC / "ui" / "app.js").read_text(encoding="utf-8")
+    css = (_STATIC / "ui" / "styles.css").read_text(encoding="utf-8")
+    html = (_STATIC / "ui" / "index.html").read_text(encoding="utf-8")
     render_table = app.split("function renderTable")[1].split("function yZ")[0]
     assert 'name="text-scale" content="scale"' in html
     assert "html { font-size" not in css
@@ -641,7 +618,7 @@ def test_web_ui_yields_long_work_and_scales_text() -> None:
     assert 'querySelectorAll("#grid tbody tr[data-code]")' not in highlight
     assert 'querySelectorAll("#chart-host .chart-card[data-code]")' not in highlight
     assert "lastHighlightCodes" in highlight
-    assert 'class="line-clip"' in app
+    assert '"line-clip"' in app
     assert "animation-timeline: scroll(self inline)" in css
     assert ".line-clip:is(:hover, :focus-visible)" in css
     assert "prefers-reduced-motion: no-preference" in css

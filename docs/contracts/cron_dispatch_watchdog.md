@@ -1,5 +1,7 @@
 # Cloudflare Cron dispatch watchdog
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_ops.md](adr006_ops.md) に置き換えた。
+
 Independent GitHub Actions schedule that detects **missed Cloudflare Cron to Worker to workflow_dispatch** launches.
 
 Cloudflare Cron Triggers do not retry a missed tick and do not alert. The 2026-08-26 incident was a silent non-invocation (no Worker analytics row, no GitHub run). Worker-side logs cannot observe a fire that never happened. Detection must live **outside** Cloudflare Cron.

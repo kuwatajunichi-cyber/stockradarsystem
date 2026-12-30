@@ -1,0 +1,5 @@
+{
+  "name": "web-ui-shared",
+  "private": true,
+  "type": "module"
+}

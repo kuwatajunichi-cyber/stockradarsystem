@@ -1,0 +1,8 @@
+# gitleaks の既定規則を使う。個人情報・ホームパス・Drive ID は scripts/ci/leak_scan.py が検査する。
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "指標名（metric_key）は秘密ではない"
+targetRules = ["generic-api-key"]
+regexes = ['''^rs_sma75_(topix|nikkei)$''']

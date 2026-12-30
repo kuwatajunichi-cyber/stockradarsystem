@@ -1,5 +1,7 @@
 # GitHub Actions state to R2 / Supabase mapping (Phase 2)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_storage.md](adr006_storage.md) に置き換えた。
+
 See `config/github_state_to_r2_supabase_mapping.yaml` for the machine-readable contract.
 
 ## Purpose

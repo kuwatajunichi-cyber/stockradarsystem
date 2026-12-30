@@ -1,0 +1,28 @@
+name: Setup stockradar
+description: uv.lock に固定した依存を導入する（CI と本番で共通）
+inputs:
+  dev:
+    description: 開発用依存も入れるか
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: "0.14.0"
+        python-version: "3.13"
+        enable-cache: true
+    - shell: bash
+      env:
+        DEV: ${{ inputs.dev }}
+      run: |
+        if [ "$DEV" = "true" ]; then
+          uv sync --locked --extra dev
+        else
+          uv sync --locked
+        fi
+        echo "$GITHUB_WORKSPACE/.venv/bin" >> "$GITHUB_PATH"
+        {
+          echo "PYTHONPATH=$GITHUB_WORKSPACE/src"
+          echo "PYTHONUNBUFFERED=1"
+        } >> "$GITHUB_ENV"

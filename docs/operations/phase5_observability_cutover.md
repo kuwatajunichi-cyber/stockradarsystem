@@ -1,5 +1,7 @@
 # Phase 5 observability cutover（Healthchecks.io）
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 **採用:** 方針 C — Healthchecks.io、通知メール。  
 **ロードマップ:** [issue_93_roadmap.md](issue_93_roadmap.md)  
 **ゲート正本:** [phase5_gate_status.yaml](phase5_gate_status.yaml)

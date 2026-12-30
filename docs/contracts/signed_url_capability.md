@@ -1,5 +1,7 @@
 # Track B signed URL capability（正本）
 
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_web.md](adr006_web.md) と食い違う部分はそちらを優先する。
+
 Phase 5 トラック B の入出力契約。英語本文が機械検証用の正本（トークン signed_url_capability）である。
 
 Capability SSOT. mint is SignedUrlMintPort (`src/stockradar/storage/signed_url.py`), DDL is `017_download_grants.sql`, internal CLI is `scripts/storage/signed_url_mint_cli.py`. No public endpoint / Auth / Web UI. live_gate_5b closed with live evidence (docs alone cannot close). Phase 5 overall_status is in_progress. Issue #93 is OPEN. A contract-only **docs only** PR is not capability complete.

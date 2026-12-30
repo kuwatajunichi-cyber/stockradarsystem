@@ -34,11 +34,6 @@ function button(text, opts = {}) {
   el.textContent = text;
   if (opts.title) el.title = opts.title;
   el.disabled = !!opts.disabled;
-  if (opts.href) {
-    el.href = opts.href;
-    el.target = opts.target || "_blank";
-    el.rel = "noopener";
-  }
   return el;
 }
 
@@ -185,7 +180,7 @@ function tabPanel(name, active) {
   return el;
 }
 
-window.StockRadarChrome = {
+export const StockRadarChrome = {
   button,
   setButtonLabel,
   select,

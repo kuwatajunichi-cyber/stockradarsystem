@@ -16,8 +16,6 @@ import math
 
 import pandas as pd
 
-from stockradar.config import get_jpx_market_product_categories_cache_path
-
 
 class CategoryCachePort(Protocol):
     """市場・商品区分カテゴリのキャッシュ読み書きの抽象。"""
@@ -227,7 +225,7 @@ def build_universe_from_jpx(
     market_missing = col_market not in df.columns
     cache = category_cache
     if cache is None:
-        cache_path = get_jpx_market_product_categories_cache_path(base_dir)
+        cache_path = base_dir / "data" / "cache" / "jpx_market_product_categories.json"
         cache = _FileCategoryCache(cache_path)
 
     if market_missing:

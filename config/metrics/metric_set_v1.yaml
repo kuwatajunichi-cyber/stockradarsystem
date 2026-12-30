@@ -26,7 +26,7 @@ members:
   definition_fingerprint: 5e0af62e2f04ea6a84014c74f55867b570604a5ad301dd0be682b08420840946
   ordinal: 0
   seed_capability: benchmark_relative
-  lookback_trading_days: 31
+  lookback_trading_days: 32
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -48,7 +48,7 @@ members:
   definition_fingerprint: f6a01b1e4909570bd21497ee488cba23d7a5466c50efcaf6ed64cfc51f0853ed
   ordinal: 1
   seed_capability: benchmark_relative
-  lookback_trading_days: 63
+  lookback_trading_days: 64
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -70,7 +70,7 @@ members:
   definition_fingerprint: c56c47e4ac66d0ed9554ffd1e46bbd1b86b6c9bc17dcc48fccdb8f11f5ed761f
   ordinal: 2
   seed_capability: benchmark_relative
-  lookback_trading_days: 126
+  lookback_trading_days: 127
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -92,7 +92,7 @@ members:
   definition_fingerprint: 82c901eec667ab47bf62bfac3882edfcde89332847ab783c0a24313c26604426
   ordinal: 3
   seed_capability: benchmark_relative
-  lookback_trading_days: 252
+  lookback_trading_days: 253
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -114,7 +114,7 @@ members:
   definition_fingerprint: 94a6a78045c2c6578c289faab8c197090ba5aa4bc12dd32a47215bb1db15f105
   ordinal: 4
   seed_capability: benchmark_relative
-  lookback_trading_days: 31
+  lookback_trading_days: 32
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -136,7 +136,7 @@ members:
   definition_fingerprint: f7b199d0d1db4f403f744803a4518d5031a6610172a57977390d7b4c7743c931
   ordinal: 5
   seed_capability: benchmark_relative
-  lookback_trading_days: 63
+  lookback_trading_days: 64
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -158,7 +158,7 @@ members:
   definition_fingerprint: f4d96db75a285ee4dd8a974b5399891a2a920ea7d5341aa597e0e10d5964b1d4
   ordinal: 6
   seed_capability: benchmark_relative
-  lookback_trading_days: 126
+  lookback_trading_days: 127
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -180,7 +180,7 @@ members:
   definition_fingerprint: 9f087ac330f58581c28311ba109c5c8d8086166613207f3592e7963753a933f4
   ordinal: 7
   seed_capability: benchmark_relative
-  lookback_trading_days: 252
+  lookback_trading_days: 253
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -204,7 +204,7 @@ members:
   definition_fingerprint: 259b9a2ca7de97f3f8a3c16438fe238de1b2f834d0041a762a9b3a959571ac55
   ordinal: 8
   seed_capability: benchmark_relative
-  lookback_trading_days: 252
+  lookback_trading_days: 253
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -228,7 +228,7 @@ members:
   definition_fingerprint: 316cd7f59b93a1365d2732e6cce351dc089120d5d562af3beef1c184deafa2da
   ordinal: 9
   seed_capability: benchmark_relative
-  lookback_trading_days: 252
+  lookback_trading_days: 253
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -302,7 +302,7 @@ members:
   definition_fingerprint: af5f0ed1ea1c6c720c276476d856e997ee76885b63a452525f3c3912d1ca86a5
   ordinal: 12
   seed_capability: instrument_local
-  lookback_trading_days: 252
+  lookback_trading_days: 379
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -326,7 +326,7 @@ members:
   definition_fingerprint: 86312b4eb79d2820254ad461208792251126f9ef6a3a7e4b606f8d0eaa840eb2
   ordinal: 13
   seed_capability: instrument_local
-  lookback_trading_days: 252
+  lookback_trading_days: 379
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -349,7 +349,7 @@ members:
   definition_fingerprint: 9e0475fcfa4ffce427e545a086d0b9a424df8f725457fb44724023dbeb823a6d
   ordinal: 14
   seed_capability: instrument_local
-  lookback_trading_days: 63
+  lookback_trading_days: 64
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -372,7 +372,7 @@ members:
   definition_fingerprint: cc3dc780ace6c3644bd743a74d6e87563a3683cff3c4f1bba65bfc3741bbc6cb
   ordinal: 15
   seed_capability: instrument_local
-  lookback_trading_days: 63
+  lookback_trading_days: 64
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -395,7 +395,7 @@ members:
   definition_fingerprint: d32b5aa4cf15212efed8ed61d4c4ce7a7aef390bef122443d103de8578b10eb0
   ordinal: 16
   seed_capability: instrument_local
-  lookback_trading_days: 60
+  lookback_trading_days: 61
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar
@@ -417,7 +417,7 @@ members:
   definition_fingerprint: 94ef0c2632757036bb4879e6c9867515a9f5bdbcebd426c26cd7744f9791044d
   ordinal: 17
   seed_capability: instrument_local
-  lookback_trading_days: 60
+  lookback_trading_days: 61
   warmup_trading_days: 0
   state_checkpoint: null
   listing_source_policy: first_valid_bar

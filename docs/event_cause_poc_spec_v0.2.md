@@ -204,7 +204,7 @@ $env:PYTHONPATH = "src"
 # 取得
 python -m stockradar.jobs.fetch_external_events_for_spikes `
   --run-date 2026-02-27 `
-  --indicators "C:/Users/junic/Downloads/indicators_20260227.csv" `
+  --indicators "indicators_20260227.csv" `
   --z-threshold 3.5 `
   --lookback-days 20 `
   --cutoff-time 15:30 `
@@ -214,7 +214,7 @@ python -m stockradar.jobs.fetch_external_events_for_spikes `
 # v2 + name_match
 python -m stockradar.jobs.rank_turnover_event_causes `
   --run-date 2026-02-27 `
-  --indicators "C:/Users/junic/Downloads/indicators_20260227.csv" `
+  --indicators "indicators_20260227.csv" `
   --events-jsonl data/external/events/news_tdnet_events_20260227.jsonl `
   --z-threshold 3.5 `
   --scoring-mode v2 `

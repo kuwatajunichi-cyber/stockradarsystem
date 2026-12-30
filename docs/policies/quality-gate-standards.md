@@ -1,95 +1,39 @@
 # Quality Gate Standards
 
-## Purpose
+品質ガバナンスの原則（`.cursor/rules/quality-governance.mdc`）を現行の構成に当てはめた基準。
 
-This document defines operational standards that apply quality governance principles to the current implementation.
-This file is expected to evolve as workflows and architecture change.
+## 1. 契約
 
-## 1. Contract Scope
+ジョブと CLI は、入力、出力、終了コード、冪等性、失敗の可視化を定める。契約は `docs/contracts/adr006_*.md` に置く。共通の入口と終了コードは [adr006_pipeline.md](../contracts/adr006_pipeline.md) に従う。
 
-### 1.1 Required contracts
+## 2. テスト
 
-Each job/CLI should define:
+| マーカー | 対象 |
+|---|---|
+| `unit` | 純粋なロジック、境界、契約 |
+| `job_integration` | ジョブの契約、実行形態の等価性、再実行 |
+| `smoke` | 入口と終了コード |
+| `postgres_integration` | 実 Postgres 上の migration、RPC、権限 |
 
-- Input contract (required args, format, prerequisites)
-- Output contract (artifacts, ordering, missing value policy)
-- Exit code contract (error classes)
-- Idempotency contract (same condition rerun behavior)
-- Failure visibility contract (logs, summary, manifest)
+すべてのテストにマーカーを付ける。テストは資格情報を使わず、外部と通信しない。
 
-### 1.2 Contract document location
+## 3. CI と workflow
 
-Store contracts under `docs/contracts/`:
+- CI（`.github/workflows/test.yml`）が lint、型検査、workflow 検査、混入検査、方針検査、容量予測、テスト、ブラウザ E2E を行う。
+- 本番の実行は `stockradar.pipeline.preflight` を通らなければ本処理を始めない。
+- workflow は引数を渡すだけにし、判断を持たせない。`${{ ... }}` は環境変数に束ねてから使う。
+- Actions はコミット SHA、依存は `uv.lock` と `package-lock.json` で固定する。
 
-- `exit_codes.md`
-- `datetime_normalization.md`
-- `determinism_and_idempotency.md`
-- `workflow_preflight_contract.md`
+## 4. 成果物
 
-## 2. Test Standards
+- 出力の順序を固定し、同じ入力からは同じ内容を作る。
+- 新しい保存物は `config/storage_lifecycle.yaml` に、新しい理由コードは `core/outcome.py` と運用手順に登録する。
+- 除外、縮退、再試行は理由コードかメタ情報に残す。
 
-- `unit`: pure logic, boundaries, contract audit
-- `job_integration`: job contracts, parallel equivalence, rerun consistency
-- `smoke`: entrypoint-level contract checks including exit behavior
+## 5. 変更管理
 
-Markers must be registered. Unknown markers are treated as failures.
+契約を変えるときは、契約文書、受入テスト、実装、CI、切戻し単位の確認の順に進める。PR には変えた契約、影響範囲、失敗時の挙動、検証結果、切戻し単位を書く。
 
-## 3. CI and Workflow Standards
+## 6. 見直し
 
-### 3.1 Common preflight
-
-Production workflows must not start main jobs unless common preflight passes.
-
-### 3.2 Minimum preflight checks
-
-- lint
-- type check
-- contract smoke
-- workflow lint (actionlint + shellcheck)
-
-### 3.3 Workflow shell guidance
-
-- Use `set -euo pipefail` in shell blocks
-- Quote variable expansion
-- Quote `$GITHUB_OUTPUT` path
-- Bind `${{ ... }}` to local variables before command use
-- Prefer machine-safe listing over `ls | head | xargs`
-
-## 4. Artifact Integrity
-
-- Keep deterministic output ordering
-- Guarantee idempotent rerun behavior for same inputs/run date
-- Expose exclusion/degradation/retry states in logs or metadata
-
-## 5. Change Management
-
-When contract changes are involved, follow this order:
-
-1. Update contract docs
-2. Update acceptance tests
-3. Update implementation
-4. Update CI gates
-5. Confirm rollback unit
-
-Recommended PR notes:
-
-- Changed vs unchanged contracts
-- Scope impact
-- Failure behavior
-- Validation results (lint/type/test/actionlint)
-- Rollback unit
-
-## 6. Operational acceptance
-
-A change is accepted when:
-
-- Contract tests pass
-- Common preflight passes
-- Production workflows still enforce start blocking on preflight failure
-- Core artifact contracts (integrity/idempotency/determinism) are satisfied
-
-## 7. Review cadence
-
-- For each new feature: decide whether a new contract is needed
-- For each new workflow: verify common preflight wiring
-- Quarterly: audit drift between contracts and implementation
+四半期ごとに、契約と実装のずれ、しきい値、データ源台帳、期限付きの機能フラグを見直す。

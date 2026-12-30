@@ -1,5 +1,7 @@
 # ADR-005: Monthly new-Core backfill（OHLCV と active Web 系列の差分補完）
 
+> **廃止。** [ADR-006](adr-006-pipeline-rebuild.md)（2026-12-30 採用）により置き換えた。
+
 ## 状態
 
 **Adopted（2026-08-29）。** 人間レビュー承認と同一 docs PR（`pr-005-docs-adoption`）で採択条件 1–8 を満たす。Phase 4.5 `live_gate_45c` はユーザー承認の waiver で closed（連続 3 営業日 soak 達成とは書かない）。実装ゲートは [adr005_gate_status.yaml](../operations/adr005_gate_status.yaml)（`overall_status: closed`、`live_gate_005` closed 2026-09-01）。

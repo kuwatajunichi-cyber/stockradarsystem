@@ -1,5 +1,7 @@
 # Track A 5.5b ops `runs` views
 
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_storage.md](adr006_storage.md) と食い違う部分はそちらを優先する。
+
 Phase 5 Track A operator SQL aggregation. Not a user dashboard. Not a Web UI (Track D) substitute.
 
 **Adopt token:** `ops_runs_views`
