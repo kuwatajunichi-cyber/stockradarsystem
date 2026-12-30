@@ -414,9 +414,10 @@ def test_derived_orphan_sweep_workflow_contract() -> None:
     workflow = _load_workflow("derived_orphan_sweep.yml")
     on_block = _workflow_on(workflow)
     assert "workflow_dispatch" in on_block
-    assert "schedule" not in on_block
+    assert _schedule_crons(workflow) == ["30 17 * * *"]
     assert on_block["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
     assert on_block["workflow_dispatch"]["inputs"]["delete_orphan_rows"]["default"] is False
+    assert on_block["workflow_dispatch"]["inputs"]["include_web_asof"]["default"] is False
     assert workflow["concurrency"]["group"] == "derived-orphan-sweep"
     assert workflow["concurrency"]["cancel-in-progress"] is False
     sweep = _job(workflow, "sweep")
@@ -435,6 +436,14 @@ def test_derived_orphan_sweep_workflow_contract() -> None:
     assert "python scripts/storage/derived_generation_sweeper.py" in run_step["run"]
     assert "--dry-run" in run_step["run"]
     assert "--delete-orphan-rows" in run_step["run"]
+    run = run_step["run"]
+    scheduled, manual = run.split('if [ "$EVENT_NAME" = "schedule" ]; then', 1)[1].split("else", 1)
+    assert "--delete-orphan-rows" in scheduled
+    assert "--include-web-asof" not in scheduled
+    assert '"$INPUT_DRY_RUN" != "false"' in manual
+    assert "--max-seconds 2700" in run
+    assert sweep["timeout-minutes"] * 60 > 2700
+    assert 'exit "$CODE"' in run
 
 
 def test_daily_derived_504_recovery_runbook_contract() -> None:
