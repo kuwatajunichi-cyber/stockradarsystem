@@ -9,12 +9,12 @@
     "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
-    "@awesome.me/webawesome": "3.14.0",
+    "@awesome.me/webawesome": "3.16.0",
     "@supabase/supabase-js": "2.121.0"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
-    "vite": "8.3.2",
+    "vite": "8.4.6",
     "wrangler": "4.177.0"
   }
 }
