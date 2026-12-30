@@ -4,13 +4,13 @@
 # overall_status: in_progress | closed
 schema_version: 1
 adr: '006'
-last_updated_utc: '2026-12-30T13:19:05Z'
+last_updated_utc: '2026-12-30T16:10:38Z'
 overall_status: in_progress
 owner: repo-maintainers
 implementation_snapshot:
   branch: fix/root-cause-remediation
   base_commit: b2a4af3
-  note: PR 191 を main にマージし、切替手順の第 1〜3 節と第 4 節の旧入力の取り込みを実施した。価格ストアの構築で停止中。
+  note: PR 191 を main にマージし、切替手順の第 1〜5 節、第 6 節の定時実行の開始、第 7 節の再生成を実施した。最初の定時実行の結果待ち。
 roadmap_phrase: マージ済み・切替中（live gate 未達）
 pr_gates:
   pr-006-rebuild:
@@ -33,9 +33,9 @@ live_gates:
       migrations_applied: {evidence_url: 'docs/operations/evidence/adr006_cutover_2026-12-30.json'}
       web_deployed: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748478457'}
       web_rollback_drill: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748122704'}
-      migration_completed: {evidence_url: null}
-      old_caches_cleaned: {evidence_url: null}
-      cancellation_drill: {evidence_url: null}
+      migration_completed: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52764888615'}
+      old_caches_cleaned: {evidence_url: 'docs/operations/evidence/adr006_cutover_dispatch_2026-12-30.json'}
+      cancellation_drill: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52765065692'}
       dispatcher_github_app: {evidence_url: null}
       first_monthly: {evidence_url: null}
       first_patch: {evidence_url: null}
@@ -43,11 +43,11 @@ live_gates:
       first_maintenance: {evidence_url: null}
   live_gate_006_regeneration:
     description: 切替手順 第 7 節
-    status: open
-    closed_at_utc: null
+    status: closed
+    closed_at_utc: '2026-12-30T16:10:38Z'
     items:
-      all_days_regenerated: {evidence_url: null}
-      mirrors_replaced: {evidence_url: null}
+      all_days_regenerated: {evidence_url: 'https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52787077142'}
+      mirrors_replaced: {evidence_url: 'docs/operations/evidence/adr006_cutover_regeneration_2026-12-30.json'}
   live_gate_006_retirement:
     description: 切替手順 第 8〜9 節
     status: open
@@ -61,10 +61,10 @@ live_gates:
       retired_secrets_removed: {evidence_url: null}
       issues_updated: {evidence_url: null}
 known_open_risks:
-  - id: price_build_extreme_split
-    note: migrate-build が 3276 の極端な株式併合で停止した。極端な株式併合を含む応答を採らない修正を入れた。構築の再実行待ち。証跡は docs/operations/evidence/adr006_cutover_migration_2026-12-30.json
-  - id: fallback_dispatch_held
-    note: 第 4 節の移行前に月次が前月なしで動かないよう、fallback_dispatch.yml を無効にしている。移行後に有効へ戻す。
+  - id: dispatcher_auth_unobserved
+    note: 配備したディスパッチャが GitHub App で認証して起動することは、最初の枠（2027-01-01T02:00Z）で確かめる。
+  - id: unindexed_series_waiting
+    note: 索引にない旧系列は退避済み。2027-01-06T13:45Z 以降に削除する。
   - id: kabutan_blocked
     note: 株探の遮断の解消には、提供元による呼び出し元の許可か公式フィードが必要。
 correction_log:
@@ -76,3 +76,7 @@ correction_log:
   reason: PR 191 のマージと main の CI 通過を記録した。切替手順 第 1〜3 節の証跡を記入した。live gate はすべて open。
 - at_utc: '2026-12-30T13:19:05Z'
   reason: 第 4 節の旧入力の取り込みと、価格ストア構築の停止を記録した。live gate はすべて open。
+- at_utc: '2026-12-30T14:10:37Z'
+  reason: PR 195 の後に移行を確定し、旧キャッシュの削除、取消の訓練、ディスパッチャの配備、予備起動の再開を記録した。live gate はすべて open。
+- at_utc: '2026-12-30T16:10:38Z'
+  reason: 大発会（2027-01-04）に合わせた作業日程を切替手順に記した。第 7 節の 122 日分の再生成と配布先の照合を記録し、live_gate_006_regeneration を closed にした。overall_status は in_progress。

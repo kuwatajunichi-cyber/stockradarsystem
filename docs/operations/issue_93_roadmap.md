@@ -2,7 +2,7 @@
 
 GitHub Issue: [#93](https://github.com/kuwatajunichi-cyber/stockradarsystem/issues/93)
 
-**改訂日:** 2026-12-30
+**改訂日:** 2026-12-31
 **SSOT:** 詳細正本。Issue #93 本文は要約 + リンク。
 
 設計根拠: [ADR-003](../adr/adr-003-r2-supabase-control-blob-split.md)、[ADR-004](../adr/adr-004-derived-indicators-warm-cache.md)。隣接 Adopted（live_gate closed）: [ADR-005](../adr/adr-005-monthly-new-core-backfill.md)
@@ -80,7 +80,7 @@ Phase 4.5 gate は CLOSED（user-authorized waiver 2026-08-29）。連続 3 営�
 
 ## ADR-006（パイプラインの再構築）
 
-[ADR-006](../adr/adr-006-pipeline-rebuild.md) は、2026 年 12 月の調査で見つかった問題に対し、価格保存、計算、保存管理、起動、外部取得、銘柄選定、検証、Web を作り直す。ADR-005 の月次補完は廃止する。状態: **マージ済み・切替中（live gate 未達）**。正本は [adr006_gate_status.yaml](adr006_gate_status.yaml)、手順は [adr006_cutover.md](adr006_cutover.md)。Phase 5 の各ゲートの状態は変えない。
+[ADR-006](../adr/adr-006-pipeline-rebuild.md) は、2026 年 12 月の調査で見つかった問題に対し、価格保存、計算、保存管理、起動、外部取得、銘柄選定、検証、Web を作り直す。ADR-005 の月次補完は廃止する。状態: **マージ済み・切替中（live gate 未達）**。正本は [adr006_gate_status.yaml](adr006_gate_status.yaml)、手順は [adr006_cutover.md](adr006_cutover.md)。残作業の日程は同手順の「作業日程」（大発会 2027-01-04 に合わせて 2026-12-30 に改訂）による。Phase 5 の各ゲートの状態は変えない。
 
 ## Phase 5（entitlements / Web API / observability）
 
@@ -112,6 +112,8 @@ AC-1,5,6,7,10 完了。AC-9→Phase5。AC-2,3,4,8 部分。Phase 4 後監査の 
 Worker deploy gate, migration 記録, artifact_index.created_at_utc, contract stage dict。
 
 ## 改訂履歴
+2026-12-31 JPX の公表で大発会が 2027-01-04 であることを確かめ、残作業の日程を adr006_cutover.md に記した。ADR-006 切替手順 第 7 節の 122 日分の再生成を実施（最終 run 52787077142）し、配布先 3 か所の置換を照合。live_gate_006_regeneration closed。live_gate_006_cutover と live_gate_006_retirement は open、ADR-006 と Phase 5 は in_progress。
+2026-12-30 PR #195 を merge（f3a15f75）。ADR-006 の移行を確定（run 52764888615）し、旧キャッシュ 162 件を削除（R2 6.425GB）、索引にない旧系列を退避、取消の訓練（run 52765065692）、ディスパッチャの配備、fallback_dispatch.yml の再開を実施。最初の定時実行と第 7 節以降は未実施。live_gate_006_* は open、ADR-006 と Phase 5 は in_progress。
 2026-12-30 ADR-006 切替手順 第 4 節の旧入力の取り込みを実施（run 52753836023）。価格ストアの構築は price_store_unreviewed で停止（run 52755566123）。極端な株式併合を含む応答を採らない修正を追加。構築は再実行待ち。live_gate_006_* は open、ADR-006 と Phase 5 は in_progress。
 2026-12-30 ADR-006 の PR #191 を main へ merge（9bfc6d02）。main の Test は Pass（run 52747419727）。切替手順の第 1〜3 節（準備、旧構成の停止、migration 12 本、Web 配備と切戻し訓練）を実施。第 4 節以降は未実施で、fallback_dispatch.yml は移行まで停止。pr-006-rebuild merged_and_verified、live_gate_006_* は open、ADR-006 と Phase 5 は in_progress。Issue #93 は OPEN。
 2026-12-30 ADR-006 を採用し、作業ブランチ fix/root-cause-remediation でローカル実装。未マージ、CI 未実行、本番未適用。Phase 5 は in_progress のまま。Issue #93 は OPEN。

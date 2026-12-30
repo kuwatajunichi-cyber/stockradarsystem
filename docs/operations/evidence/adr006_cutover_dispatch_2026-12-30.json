@@ -1,0 +1,71 @@
+{
+  "kind": "adr006_cutover_4_6",
+  "recorded_at_utc": "2026-12-30T14:10:37Z",
+  "commit": "f3a15f754947eea876f4267ebf0c0466029f8899",
+  "run_url": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52764888615",
+  "run_urls": {
+    "pr195_merge_ci": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52762661956",
+    "migrate_import": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52753836023",
+    "migrate_build": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52762683386",
+    "migrate_complete_dry_run": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52764750279",
+    "migrate_complete": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52764888615",
+    "maintenance_audit_capacity": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52765124671",
+    "cancellation_drill": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52765065692",
+    "fallback_dispatch_dry_run": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52766149765"
+  },
+  "status": "in_progress",
+  "summary": "切替手順の第 4・5 節と、第 6 節の取消の訓練、ディスパッチャの配備、予備起動の試行を実施した。最初の定時実行は 2027-01-01 以降。",
+  "counts": {
+    "price_codes": 2466,
+    "price_legacy_codes": 28,
+    "pending_regeneration_days": 122,
+    "old_caches_purged": 162,
+    "old_caches_freed_bytes": 2617478624,
+    "old_caches_kept": 12,
+    "r2_used_bytes": 6425000968,
+    "regeneration_headroom_bytes": 1574999032,
+    "audit_missing": 0,
+    "audit_unowned": 672756,
+    "audit_legacy_missing": 674,
+    "unindexed_series_backed_up": 672684,
+    "unindexed_series_bytes": 2172127468,
+    "backup_copies": 2
+  },
+  "checks": {
+    "preflight_live": "success",
+    "status_gaps": 0,
+    "capacity_level": "ok",
+    "cancellation": {
+      "interrupted_in": "prepare",
+      "finalize_reached": false,
+      "close_step": "success",
+      "run_status": "failed",
+      "reason_codes": [
+        "cancelled"
+      ],
+      "later_artifacts": 0
+    },
+    "dispatcher_auth_setting": "github_app",
+    "dispatcher_dry_run_tick": "2026-12-30T14:05:08Z",
+    "dispatcher_live_tick": "2026-12-30T14:10:08Z",
+    "scheduler_monitor": "up",
+    "local_simulation_with_github_app": "ok",
+    "fallback_dispatch_enabled": true
+  },
+  "digests": {
+    "price_store": "89ab5fe8862903213a6b958fcde006a06c2457fcc1fe575040c8d057cd0a63f8",
+    "index_store": "44f965af3ced811e6c9a984bc0fc6953cb97017dff76fb07f34b47dfa94d5bab",
+    "old_caches_manifest_sha256": "7a9918d1a10e0312c135b0ec4d59d81127c3ee97d9a21b5f99d07e2451c67758",
+    "unindexed_series_manifest_sha256": "bc2d13ad39e46cee86ca819b2cd71a0026c0475d64997b9e33ec3ce9bf88a95e",
+    "unindexed_series_backup_sha256": "a9be8acc85a3e8ae2693d6dbf007aaae8e89d6d99612217c64f4554754275391"
+  },
+  "deployments": {
+    "dispatcher_dry_run": "feda979f-edcf-4692-bb1a-759242c38f5e",
+    "dispatcher_live": "84189419-c940-4c8c-a95c-7a954e4a35e4"
+  },
+  "notes": [
+    "監査の audit_unowned は旧領域の整理前なので想定内。",
+    "索引にない旧系列は別々の物理ディスク 2 台へ退避し、照合と試験復元を済ませた。削除できるのは 2027-01-06T13:45:02Z 以降。",
+    "2027-01-01 より前は予定枠がないため、配備したディスパッチャは認証方式の設定だけを報告した。GitHub App での認証と判定は、同じコードと資格情報を手元で動かして確かめた。"
+  ]
+}
