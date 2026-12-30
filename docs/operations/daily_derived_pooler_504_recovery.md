@@ -42,15 +42,16 @@ GitHub Re-run of the same github_run_id is rejected by begin_derived_generation.
 ## Orphan sweep (safety)
 
 scripts/storage/derived_generation_sweeper.py and .github/workflows/derived_orphan_sweep.yml.
+Contract: [derived_orphan_sweep.md](../contracts/derived_orphan_sweep.md).
 
-1. dry_run is the default. Dispatch derived_orphan_sweep.yml with dry_run=true first.
-2. List orphans with PostgREST columns that exist: byte_sha256, not sha256. Series keys nest generation under symbol=/year=/; prefix `derived-series/.../generation={id}/` is a no-op. Per-key delete from derived_object_index is the series path.
-3. R2 prefix-delete only orphan-only generations. If the generation has any committed / superseded / pending row, it is mixed: no prefix. If latest_derived_observations points at the generation_id, no prefix.
-4. Mixed: delete only orphan object_keys that are not in the global committed key set. Never derived-inputs/.
-5. mark_orphan_object_purged sets purged_at and does not delete the row. Unique-index bloat needs a physical DELETE.
-6. Physical DELETE is RPC delete_orphan_derived_objects (migration 020_delete_orphan_derived_objects.sql). status=orphan only. Set delete_orphan_rows=true after 020 is applied in production.
-7. After a large DELETE, operator SQL: VACUUM (ANALYZE) public.derived_object_index. REINDEX TABLE CONCURRENTLY if needed. Not from GHA.
-8. Verify: orphan count 0, committed count unchanged, latest generation and observation count as intended.
+1. dry_run is the default for manual dispatch. Dispatch derived_orphan_sweep.yml with dry_run=true first. The daily schedule deletes rows past retention.
+2. Retention follows ADR-005 6.1: replaced generations beyond the previous one and older than 3 days; never-committed orphans older than 7 days.
+3. Only exact keys registered in derived_object_index are deleted, in batches of up to 1000. The key must match the row's generation, coordinate and byte_sha256.
+4. There is no prefix delete, for orphan-only or mixed generations. Never derived-inputs/. derived-web-asof/ is kept unless include_web_asof=true.
+5. mark_orphan_derived_objects_purged sets purged_at and does not delete the row. Unique-index bloat needs a physical DELETE.
+6. Physical DELETE is RPC delete_orphan_derived_objects_by_id (migration 030_derived_orphan_sweep_by_id.sql), limited to the swept ids. The unscoped RPC in 020_delete_orphan_derived_objects.sql is no longer called.
+7. After a large DELETE, operator SQL: VACUUM (FULL, ANALYZE) public.derived_object_index outside the daily window. Not from GHA.
+8. Verify: eligible_rows 0, committed count unchanged, latest generation and observation count as intended, capacity level ok.
 
 Do not extend weekly orphan_sweeper.py to derived. The rules differ.
 

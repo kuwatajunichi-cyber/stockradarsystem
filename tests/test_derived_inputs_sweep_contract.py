@@ -16,6 +16,8 @@ def test_orphan_sweeper_does_not_target_derived_inputs_prefix() -> None:
     derived = _REPO / "scripts" / "storage" / "derived_generation_sweeper.py"
     if derived.is_file():
         body = derived.read_text(encoding="utf-8")
-        assert "derived-snapshots/" in body
-        assert "derived-series/" in body
-        assert "derived-inputs/" not in body or "not delete derived-inputs" in body.lower()
+        assert "not delete derived-inputs" in body.lower()
+        core = (_REPO / "src" / "stockradar" / "storage" / "derived_orphan_sweep.py").read_text(
+            encoding="utf-8"
+        )
+        assert 'key.startswith("derived-inputs/")' in core

@@ -1,0 +1,40 @@
+{
+  "observed_at_utc": "2026-12-30T06:38:14Z",
+  "contract": "docs/contracts/derived_orphan_sweep.md",
+  "migration": {
+    "file": "supabase/migrations/030_derived_orphan_sweep_by_id.sql",
+    "schema_migrations_version": "20261230062539",
+    "method": "supabase_mcp_apply_migration",
+    "execute_grants": ["service_role"]
+  },
+  "before": {
+    "current_database_bytes": 532040851,
+    "all_databases_bytes": 547164337,
+    "derived_object_index_bytes": 499752960,
+    "rows": {"committed": 14717, "superseded": 8060, "orphan": 305474},
+    "latest_derived_observations": 6910
+  },
+  "sweep": {
+    "method": "local run of stockradar.storage.derived_orphan_sweep.run_sweep (20-row canary, then the rest)",
+    "deleted_rows": 291650,
+    "deleted_by_kind": {"series": 145825, "series_manifest": 145825},
+    "deleted_r2_bytes": 1161775993,
+    "main_run_seconds": 257,
+    "retained": {"previous_generation": 9088, "recently_replaced": 4468, "kind_excluded_web_asof": 268}
+  },
+  "reclaim": "VACUUM (FULL, ANALYZE) public.derived_object_index",
+  "after": {
+    "current_database_bytes": 57412755,
+    "all_databases_bytes": 72528049,
+    "derived_object_index_bytes": 25042944,
+    "rows": {"committed": 14717, "superseded": 8060, "orphan": 13824},
+    "latest_derived_observations": 6910,
+    "eligible_rows": 0
+  },
+  "r2_spot_check": {
+    "swept_keys_overlapping_remaining_rows": 0,
+    "swept_sample_still_present": "0/100",
+    "committed_and_retained_series_sample_missing": "0/1132",
+    "preexisting_unrelated": "Objects written on 2026-09-01 for mnc-v1-883eee261 sit at the bucket root without the base prefix (67 of 68 deltas and part of the superseded series)."
+  }
+}

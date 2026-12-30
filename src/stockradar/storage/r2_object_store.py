@@ -47,6 +47,16 @@ def _sha256_hex(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
+DELETE_OBJECTS_MAX = 1000
+
+
+def _check_delete_batch(object_keys: list[str]) -> None:
+    if len(object_keys) > DELETE_OBJECTS_MAX:
+        raise ValueError(f"delete_objects accepts at most {DELETE_OBJECTS_MAX} keys")
+    if any(not str(key or "").strip() for key in object_keys):
+        raise ValueError("delete_objects received an empty key")
+
+
 @dataclass
 class FakeR2ObjectStore:
     """In-memory R2 store with create-only If-None-Match semantics."""
@@ -143,6 +153,13 @@ class FakeR2ObjectStore:
     def delete_object(self, object_key: str) -> None:
         with self._lock:
             return self._delete_object_unlocked(object_key)
+
+    def delete_objects(self, object_keys: list[str]) -> dict[str, str]:
+        _check_delete_batch(object_keys)
+        with self._lock:
+            for object_key in object_keys:
+                self._delete_object_unlocked(object_key)
+        return {}
 
     def _delete_object_unlocked(self, object_key: str) -> None:
         key = object_key.strip()
@@ -379,6 +396,34 @@ class S3R2ObjectStore:
         physical = self._physical_key(key)
         resp = self._get_client().get_object(Bucket=self.bucket, Key=physical)
         return resp["Body"].read()
+
+    def delete_objects(self, object_keys: list[str]) -> dict[str, str]:
+        """Delete up to 1000 keys in one request. Return {key: error} for failures.
+
+        A key counts as deleted only when R2 confirms it. Missing keys succeed.
+        """
+        _check_delete_batch(object_keys)
+        if not object_keys:
+            return {}
+        by_physical = {self._physical_key(key.strip()): key for key in object_keys}
+        resp = self._get_client().delete_objects(
+            Bucket=self.bucket,
+            Delete={"Objects": [{"Key": key} for key in by_physical], "Quiet": False},
+        )
+        confirmed = {str(item.get("Key") or "") for item in resp.get("Deleted") or []}
+        failed: dict[str, str] = {}
+        for item in resp.get("Errors") or []:
+            physical = str(item.get("Key") or "")
+            code = str(item.get("Code") or "error")
+            if code == "NoSuchKey":
+                confirmed.add(physical)
+                continue
+            failed[physical] = f"{code}: {item.get('Message') or ''}".strip()
+        return {
+            logical: failed.get(physical, "delete not confirmed")
+            for physical, logical in by_physical.items()
+            if physical in failed or physical not in confirmed
+        }
 
     def delivery_bucket_is_public(self) -> bool:
         """Unset / unknown is fail-closed (treated as public so mint refuses)."""
