@@ -1,0 +1,41 @@
+{
+  "kind": "adr006_cutover_4_5",
+  "recorded_at_utc": "2026-12-30T13:19:05Z",
+  "commit": "9bfc6d02c11293dd9652436d0dffcf631256e3f6",
+  "run_url": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52753836023",
+  "run_urls": {
+    "migrate_import": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52753836023",
+    "migrate_build_dry_run": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52755345703",
+    "migrate_build": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52755566123"
+  },
+  "status": "in_progress",
+  "summary": "切替手順 第 4 節の旧入力の取り込みを終えた。価格ストアの構築は price_store_unreviewed で止まり、何も保存されていない。",
+  "counts": {
+    "imported_monthly": 9,
+    "imported_inputs": 122,
+    "imported_archives": 16,
+    "build_codes": 2466,
+    "build_unreviewed": 1,
+    "old_caches_planned": 162,
+    "old_caches_planned_bytes": 2617478624,
+    "old_caches_kept": 12,
+    "unindexed_series_planned": 672684,
+    "unindexed_series_planned_bytes": 2172127468
+  },
+  "checks": {
+    "migrate_import": "success",
+    "migrate_build": "price_store_unreviewed",
+    "migration_completed": false,
+    "old_caches_deleted": false
+  },
+  "digests": {
+    "old_caches_manifest_sha256": "7a9918d1a10e0312c135b0ec4d59d81127c3ee97d9a21b5f99d07e2451c67758",
+    "unindexed_series_manifest_sha256": "b1d9369cbd0fe41d8759ff00c3cf3a3bfe6392f29259d518fa5ed437f266b032"
+  },
+  "notes": [
+    "未確認の異常は 3276 の 2026-12-28（absurd）。2026-12-29 の上場廃止に伴う極端な株式併合を、提供元が最終足にだけ反映していた。",
+    "極端な株式併合を含む応答を採らない修正を追加した。構築は再実行待ち。",
+    "削除予定の旧キャッシュはリポジトリの外へ複製し、ハッシュを照合した。",
+    "索引にない旧系列の退避を開始した。退避の完了は未確認。"
+  ]
+}

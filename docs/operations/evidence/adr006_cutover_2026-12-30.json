@@ -1,0 +1,117 @@
+{
+  "kind": "adr006_cutover_1_3",
+  "recorded_at_utc": "2026-12-30T12:30:33Z",
+  "commit": "9bfc6d02c11293dd9652436d0dffcf631256e3f6",
+  "run_url": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52747419727",
+  "run_urls": {
+    "web_deploy_first": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52747688011",
+    "web_drill": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748122704",
+    "web_deploy": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748478457",
+    "maintenance_replay": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748902114",
+    "migrate_import_dry_run": "https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/52748902731"
+  },
+  "status": "in_progress",
+  "summary": "切替手順の第 1〜3 節を実施した。第 4 節以降は未実施。",
+  "operator_registered": [
+    "GDRIVE_FOLDER_ID_WORK",
+    "GDRIVE_FOLDER_ID_PAID",
+    "HEALTHCHECKS_PING_KEY",
+    "HEALTHCHECKS_API_KEY",
+    "web-production: CLOUDFLARE_API_TOKEN",
+    "web-production: CLOUDFLARE_ACCOUNT_ID",
+    "web-ui-bff: R2_READONLY_ACCESS_KEY_ID",
+    "web-ui-bff: R2_READONLY_SECRET_ACCESS_KEY",
+    "github-cron-dispatcher: GH_APP_ID",
+    "github-cron-dispatcher: GH_APP_INSTALLATION_ID",
+    "github-cron-dispatcher: GH_APP_PRIVATE_KEY",
+    "github-cron-dispatcher: HEALTHCHECKS_PING_KEY"
+  ],
+  "counts": {
+    "healthchecks_created": 9,
+    "healthchecks_updated": 2,
+    "healthchecks_with_channel": 11,
+    "drive_files_backed_up": 35,
+    "drive_bytes_backed_up": 28802109,
+    "old_workflows_disabled": 24,
+    "old_crons_removed": 4,
+    "migrations_applied": 12
+  },
+  "checks": {
+    "r2_base_prefix_matches": true,
+    "healthchecks_drift": 0,
+    "drive_legacy_folder_detached": true,
+    "disable_signup": true,
+    "bff_r2_readonly_http_status": {
+      "HEAD": 200,
+      "GET": 206,
+      "PUT": 403,
+      "DELETE": 403
+    },
+    "github_app_permissions": {
+      "actions": "write",
+      "metadata": "read"
+    },
+    "github_app_repositories": 1,
+    "web_asof_key_check_validated": true,
+    "tables_without_rls": 0
+  },
+  "digests": {
+    "drive_backup_manifest_sha256": "326ca4f29efded2158456b34d5d137578a1ffe5f67de83d990c11b6397e9807c"
+  },
+  "migrations": [
+    {
+      "version": "20261230121159",
+      "name": "031_adr006_run_outcomes"
+    },
+    {
+      "version": "20261230121200",
+      "name": "032_adr006_storage_ledger"
+    },
+    {
+      "version": "20261230121201",
+      "name": "033_adr006_derived_ledger"
+    },
+    {
+      "version": "20261230121202",
+      "name": "034_adr006_legacy_readonly"
+    },
+    {
+      "version": "20261230121203",
+      "name": "035_adr006_select"
+    },
+    {
+      "version": "20261230121204",
+      "name": "036_adr006_gc"
+    },
+    {
+      "version": "20261230121205",
+      "name": "037_adr006_audit_capacity"
+    },
+    {
+      "version": "20261230121206",
+      "name": "038_adr006_cleanup"
+    },
+    {
+      "version": "20261230121207",
+      "name": "040_adr006_scheduled_slots"
+    },
+    {
+      "version": "20261230121208",
+      "name": "045_user_preferences_cas"
+    },
+    {
+      "version": "20261230121209",
+      "name": "046_download_grants_quota"
+    },
+    {
+      "version": "20261230121210",
+      "name": "047_web_asof_key_check"
+    }
+  ],
+  "notes": [
+    "退避物はリポジトリの外に保管した。",
+    "0012_paid 直下の xlsx 4 件（2026-03-25、2026-04-13 が 2 件、2026-04-27）は利用者所有で、そのまま残した。",
+    "Web は配備後の自動確認と DB の読取を確かめた。利用者としてのログインは未確認。",
+    "第 4 節の移行前に月次が前月なしで動かないよう、fallback_dispatch.yml を一時的に無効にした。"
+  ]
+}
