@@ -1,0 +1,47 @@
+{
+  "comment": "基準の足 (O=1000, H=1010, L=990, C=1000) を 30 本並べ、最後に 1 本足す。TR=20、前日 ATR=20。",
+  "base": [1000, 1010, 990, 1000],
+  "base_bars": 30,
+  "cases": [
+    {
+      "name": "gap_dominant",
+      "why": "gap=30, TR=max(10,35,25)=35, gap_atr=1.5, gap/TR=0.857, br=2/35=0.057, ur=3/35, dr=5/35",
+      "bar": [1030, 1035, 1025, 1032],
+      "tr": 35, "gap": 30, "br": 0.057142857,
+      "labels": "GAP_DOMINANT,RANGE_VERY_LARGE,DOJI,GAP_UP",
+      "text": "ギャップ主導上窓＋<極大>十字線"
+    },
+    {
+      "name": "action_suspect_by_atr",
+      "why": "gap=110, TR=115, gap_atr=5.5, gap/TR=0.957",
+      "bar": [1110, 1115, 1105, 1112],
+      "tr": 115, "gap": 110, "br": 0.017391304,
+      "labels": "ACTION_SUSPECT,GAP_DOMINANT,RANGE_VERY_LARGE,DOJI,GAP_UP",
+      "text": "構造要因疑い"
+    },
+    {
+      "name": "action_suspect_by_pct",
+      "why": "gap=-350 (35%), TR=360, gap_atr=18, gap/TR=0.972, 全値が 1000-300 以下",
+      "bar": [650, 655, 640, 645],
+      "tr": 360, "gap": -350, "br": 0.013888889,
+      "labels": "LIMIT_LOW_FULL_STUCK,ACTION_SUSPECT,GAP_DOMINANT,RANGE_VERY_LARGE,DOJI,GAP_DOWN",
+      "text": "S安完全張り付き疑い"
+    },
+    {
+      "name": "ordinary",
+      "why": "gap=5, TR=max(20,15,5)=20, gap_atr=0.25, br=8/20=0.4, ur=2/20=0.1, dr=10/20=0.5",
+      "bar": [1005, 1015, 995, 1013],
+      "tr": 20, "gap": 5, "br": 0.4,
+      "labels": "BODY_MIDDLE,WICK_LOWER_LONG,DIR_BULL",
+      "text": "長下ヒゲ中陽線"
+    },
+    {
+      "name": "limit_high",
+      "why": "前日終値 1000 の値幅 300。gap=200, TR=300, gap_atr=10, gap/TR=0.667, br=100/300=0.333",
+      "bar": [1200, 1300, 1200, 1300],
+      "tr": 300, "gap": 200, "br": 0.333333333,
+      "labels": "LIMIT_HIGH_TOUCH_STUCK,ACTION_SUSPECT,GAP_DOMINANT,RANGE_VERY_LARGE,BODY_MIDDLE,DIR_BULL,GAP_UP",
+      "text": "S高タッチ後張付き疑い"
+    }
+  ]
+}

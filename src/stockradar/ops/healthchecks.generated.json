@@ -1,0 +1,119 @@
+{
+  "checks": [
+    {
+      "key": "scheduler",
+      "name": "stockradar-scheduler",
+      "slug": "stockradar-scheduler",
+      "tags": "stockradar",
+      "desc": "Cloudflare Worker の起動確認",
+      "timeout": 900,
+      "grace": 1800,
+      "url_env": null
+    },
+    {
+      "key": "monthly",
+      "name": "stockradar-monthly",
+      "slug": "stockradar-monthly",
+      "tags": "stockradar",
+      "desc": "月次ユニバース選定（monthly.yml）",
+      "schedule": "0 2 1 * *",
+      "tz": "UTC",
+      "grace": 14400,
+      "url_env": null
+    },
+    {
+      "key": "patch",
+      "name": "stockradar-patch-daily",
+      "slug": "stockradar-patch-daily",
+      "tags": "stockradar",
+      "desc": "日次ユニバース更新（daily_universe_patch.yml）",
+      "schedule": "0 3 * * *",
+      "tz": "UTC",
+      "grace": 3600,
+      "url_env": "HEALTHCHECKS_PATCH_PING_URL"
+    },
+    {
+      "key": "daily",
+      "name": "stockradar-daily-indicators",
+      "slug": "stockradar-daily-indicators",
+      "tags": "stockradar",
+      "desc": "日次指標（daily.yml）",
+      "schedule": "45 6 * * *",
+      "tz": "UTC",
+      "grace": 10800,
+      "url_env": "HEALTHCHECKS_DAILY_PING_URL"
+    },
+    {
+      "key": "maintenance",
+      "name": "stockradar-maintenance",
+      "slug": "stockradar-maintenance",
+      "tags": "stockradar",
+      "desc": "日次保守（maintenance.yml）",
+      "schedule": "30 17 * * *",
+      "tz": "UTC",
+      "grace": 9000,
+      "url_env": null
+    },
+    {
+      "key": "recovery",
+      "name": "stockradar-recovery",
+      "slug": "stockradar-recovery",
+      "tags": "stockradar",
+      "desc": "最新でない枠の復旧実行",
+      "timeout": 31536000,
+      "grace": 14400,
+      "url_env": null
+    },
+    {
+      "key": "fallback",
+      "name": "stockradar-fallback",
+      "slug": "stockradar-fallback",
+      "tags": "stockradar",
+      "desc": "GitHub 定時実行による予備起動",
+      "schedule": "20 1,13 * * *",
+      "tz": "UTC",
+      "grace": 86400,
+      "url_env": null
+    },
+    {
+      "key": "monthly-degraded",
+      "name": "stockradar-monthly-degraded",
+      "slug": "stockradar-monthly-degraded",
+      "tags": "stockradar",
+      "desc": "月次ユニバース選定の縮退",
+      "timeout": 31536000,
+      "grace": 3600,
+      "url_env": null
+    },
+    {
+      "key": "patch-degraded",
+      "name": "stockradar-patch-degraded",
+      "slug": "stockradar-patch-degraded",
+      "tags": "stockradar",
+      "desc": "日次ユニバース更新の縮退",
+      "timeout": 31536000,
+      "grace": 3600,
+      "url_env": null
+    },
+    {
+      "key": "daily-degraded",
+      "name": "stockradar-daily-degraded",
+      "slug": "stockradar-daily-degraded",
+      "tags": "stockradar",
+      "desc": "日次指標の縮退",
+      "timeout": 31536000,
+      "grace": 3600,
+      "url_env": null
+    },
+    {
+      "key": "maintenance-degraded",
+      "name": "stockradar-maintenance-degraded",
+      "slug": "stockradar-maintenance-degraded",
+      "tags": "stockradar",
+      "desc": "日次保守の縮退",
+      "timeout": 31536000,
+      "grace": 3600,
+      "url_env": null
+    }
+  ]
+}

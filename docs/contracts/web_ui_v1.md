@@ -1,5 +1,7 @@
 # Track D Web UI first version (screen SSOT)
 
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_web.md](adr006_web.md) と食い違う部分はそちらを優先する。
+
 **Adopt token:** `web_ui_v1`
 **Status:** First-version screen spec **adopted** (2026-09-22). Bundle JSON Schema, host, CORS, and live evidence keys added 2026-10-02. Implementation, Auth, mint, and distribution cutover are not completed by this file.
 **Gates:** [phase5_gate_status.yaml](../operations/phase5_gate_status.yaml) `pr-5d-web-ui` is **pending**. `live_gate_5d` is **open**. Phase 5 `overall_status` is **in_progress**. Issue #93 is **OPEN**. Do not write Web UI complete.

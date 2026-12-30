@@ -19,3 +19,5 @@
 
 - timezone aware/naive 混在データで契約テストを実施する。
 - 監査テストで「禁止トークンの再出現」を検知する。
+
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_pipeline.md](adr006_pipeline.md) と食い違う部分はそちらを優先する。

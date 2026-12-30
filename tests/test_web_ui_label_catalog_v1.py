@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+pytestmark = pytest.mark.unit
+
 _REPO = Path(__file__).resolve().parents[1]
 _CATALOG = _REPO / "docs" / "operations" / "web_ui_label_catalog_v1.yaml"
 _INDEX = _REPO / "docs" / "INDEX.md"
@@ -200,8 +202,8 @@ def test_label_catalog_yaml_follows_markdown() -> None:
 @pytest.mark.unit
 def test_screen_uses_catalog_labels_without_spec_notes() -> None:
     """Local screen copy follows proposed labels. Tooltip text stays user-facing."""
-    app = ( _REPO / "workers" / "web-ui-static" / "assets" / "app.js").read_text(encoding="utf-8")
-    html = (_REPO / "workers" / "web-ui-static" / "assets" / "index.html").read_text(encoding="utf-8")
+    app = ( _REPO / "workers" / "web-ui-static" / "ui" / "app.js").read_text(encoding="utf-8")
+    html = (_REPO / "workers" / "web-ui-static" / "ui" / "index.html").read_text(encoding="utf-8")
     data = yaml.safe_load(_CATALOG.read_text(encoding="utf-8"))
     blob = app + "\n" + html
     ideal_labels = {
@@ -235,7 +237,7 @@ def test_screen_uses_catalog_labels_without_spec_notes() -> None:
     assert "data-label-tip" in app
     assert "Z÷5" not in app
     assert "XLSX" not in app.split("const LABEL_TIPS")[1].split("function columnLabelId")[0]
-    assert 'name: "お気入り"' in app
+    assert 'name: "お気入り"' in (_REPO / "workers" / "shared" / "prefs-ops.js").read_text(encoding="utf-8")
 
 
 @pytest.mark.unit

@@ -1,0 +1,18 @@
+# 機能フラグの唯一の置き場。remove_after を過ぎたフラグは保守処理が config_drift として報告する。
+flags:
+  bundle_columnar_encoding:
+    value: true
+    remove_after: "2027-06-30"
+    purpose: Web バンドルを列指向 JSON で書く。false で従来表現に戻る。
+  quality_gate_enforce_from:
+    value: "2027-01-19"
+    remove_after: "2027-06-30"
+    purpose: 指標欠損率とローソク足例外の停止判定を有効にする日。それ以前は記録のみ。
+  recover_enabled_from:
+    value: "2027-01-04"
+    remove_after: "2027-12-31"
+    purpose: recover と欠損検知の対象となる最初の営業日。
+  gc_mode:
+    value: apply
+    remove_after: "2027-12-31"
+    purpose: 削除処理の動作（apply / dry_run）。

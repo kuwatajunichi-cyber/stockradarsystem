@@ -1,5 +1,7 @@
 # derived orphan sweep 契約
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_storage.md](adr006_storage.md) に置き換えた。
+
 `derived_object_index` の `status=orphan` 行と、対応する R2 オブジェクトを保持期間後に削除する。
 日次処理は置換した series / manifest を `orphan` にするため（1 営業日あたり約 4,500 行）、定期実行しないと Supabase Free の 500 MB を超える。
 

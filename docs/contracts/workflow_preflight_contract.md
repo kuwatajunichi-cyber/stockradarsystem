@@ -19,3 +19,5 @@
 
 - preflight intentionally-fail テストで本体起動抑止を確認する。
 - actionlint/shellcheck でworkflow記述品質を継続監視する。
+
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。

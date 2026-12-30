@@ -1,5 +1,7 @@
 # Monthly Cloudflare Cron dispatch (Phase 4)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_ops.md](adr006_ops.md) に置き換えた。
+
 ## Purpose
 
 Phase 4c moves `monthly.yml` scheduled execution from GitHub `schedule` to Cloudflare Worker Cron.

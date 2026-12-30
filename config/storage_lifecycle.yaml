@@ -1,0 +1,339 @@
+# 保存物の保持台帳（ADR-006 K3）。契約: docs/contracts/adr006_storage.md
+# ここにない prefix への書込みは拒否する。未登録の prefix・テーブルは CI で落ちる。
+version: 1
+
+# R2 の環境別 prefix。STOCKRADAR_ENV で選ぶ（未指定は default_environment）。
+default_environment: prod
+environments:
+  prod: {prefix: stock-radar-system}
+  staging: {prefix: stock-radar-system-staging}
+  dev: {prefix: stock-radar-system-dev}
+
+# ミラーの論理ルート -> 物理ルート（同じ prefix の下）。
+mirror_aliases:
+  0011_work: 011_work
+  0012_paid: 0012_paid
+
+capacity:
+  # 単位は 10 進の GB（1GB = 10^9 バイト）。
+  warn_gb: 8
+  shrink_gb: 9
+  # 一括再生成などの開始条件。旧キャッシュの一回限りの削除が済むまでは導入時の上限を使う（X31）。
+  headroom_limit_gb: 8
+  headroom_limit_before_cleanup_gb: 9
+  # 週次照合の実測をこの日数まで補正に使う。無ければその場で実測する。
+  audit_max_age_days: 10
+  forecast:
+    codes: 3000
+    base_codes: 2234
+    years: 5
+    sessions_per_year: 250
+    limit_gb: 7
+    # 予測開始時点で溜まっている日数。
+    initial_sessions: 118
+    initial_months: 9
+    # 台帳外の余裕（MB）。
+    reserve_mb: 70
+
+gc:
+  # 1 回の実行で消す件数の上限。committed の失効がこれを超えたら何もせず失敗する。
+  max_items: 400
+  max_bytes: 3000000000
+  # 滞留分（旧データ、置換済み、残骸、容量逼迫による短縮）は 1 回あたりこの件数ずつ消す。
+  backlog_batch: 150
+  backlog_max_bytes: 1500000000
+  # 滞留分がこれを超える場合は異常とみなして止める。
+  backlog_ceiling: 5000
+  # 実体削除と状態更新の単位。
+  chunk: 100
+  pending_expiry_hours: 24
+  # 失効からこの日数を過ぎても残っている committed は滞留分として分割削除する。
+  overdue_days: 45
+  orphan_grace_days: 7
+  purged_row_days: 90
+  soft_ref_days: 92
+  running_protect_hours: 48
+
+# retention の種類:
+#   current:  現行を無期限に保持。keep_superseded 件の旧版を残す
+#   days:     対象日（basis: slot）または確定時刻（basis: created）から days 日
+#   sessions: 新しい順に sessions 営業日分
+#   months:   当月 + months か月
+# grace_days: 置換後の猶予。max_delete: 1 回に失効させてよい committed の件数。
+# drain: true は一括で失効する種類で、上限超過でも分割して消す。
+# readers: {読み手: 最大参照日数（暦日）}
+# cost: 基準銘柄数での単価（MB）。per: session | month | fixed。scale: false は銘柄数に比例しない。
+#   raw_mb は compression: none のときの単価。one_off は一度だけ置かれ、保持期間を過ぎると消える。
+objects:
+  price_store:
+    prefix: cache/ohlc-store-v3/
+    owner: prices
+    readers: {pipeline: 0, engine: 0}
+    retention: {type: current, keep_superseded: 3}
+    grace_days: 7
+    max_delete: 0
+    compression: zip
+    cost: {per: fixed, mb: 30, copies: 9, history_growth: {warmup: 1000, base: 1220, max: 2470}}
+  index_store:
+    prefix: cache/index-store-v2/
+    owner: prices
+    readers: {pipeline: 0}
+    retention: {type: current, keep_superseded: 3}
+    grace_days: 7
+    max_delete: 0
+    compression: zip
+    cost: {per: fixed, mb: 0.1, copies: 9, scale: false}
+  delisted_list:
+    prefix: cache/delisted/
+    owner: selection
+    readers: {selection: 0}
+    retention: {type: current, keep_superseded: 3}
+    grace_days: 7
+    max_delete: 0
+    compression: gzip
+    cost: {per: fixed, mb: 0.05, copies: 9, scale: false}
+  event_cache:
+    prefix: cache/events/
+    owner: events
+    readers: {events: 0}
+    retention: {type: current, keep_superseded: 3}
+    grace_days: 7
+    max_delete: 0
+    compression: gzip
+    cost: {per: fixed, mb: 2, copies: 9, scale: false}
+  daily_input:
+    prefix: derived-inputs/daily/
+    owner: pipeline
+    readers: {pipeline: 1825, regenerate: 1825, backfill: 1825}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: gzip
+    require_compression: true
+    cost: {per: session, mb: 0.60, raw_mb: 1.82}
+  quality:
+    prefix: quality/daily/
+    owner: pipeline
+    readers: {ops: 365, audit: 1825}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: gzip
+    cost: {per: session, mb: 0.01, fixed_mb: 10}
+  history_quality:
+    prefix: quality/history/
+    owner: pipeline
+    readers: {ops: 365}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: gzip
+    cost: {per: session, mb: 0.005}
+  universe_daily:
+    prefix: cache/universe-daily/
+    owner: selection
+    readers: {selection: 365, pipeline: 1825}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: gzip
+    require_compression: true
+    cost: {per: session, mb: 0.07, raw_mb: 0.58}
+  monthly:
+    prefix: monthly/
+    owner: selection
+    readers: {selection: 90, pipeline: 1825}
+    retention: {type: days, days: 1826, basis: slot, keep_latest: 2}
+    grace_days: 7
+    max_delete: 3
+    compression: zip
+    cost: {per: month, mb: 1.5}
+  monthly_candidate:
+    prefix: monthly-candidates/
+    owner: selection
+    readers: {selection: 31}
+    retention: {type: days, days: 90, basis: created}
+    grace_days: 7
+    max_delete: 3
+    compression: zip
+    cost: {per: fixed, mb: 1.5, copies: 3}
+  published_csv:
+    prefix: published/csv/
+    owner: pipeline
+    readers: {ops: 90, users: 90}
+    retention: {type: months, months: 3}
+    grace_days: 14
+    max_delete: 30
+    compression: none
+    cost: {per: session, mb: 1.82}
+  published_xlsx:
+    prefix: published/xlsx/
+    owner: pipeline
+    readers: {ops: 90, users: 90}
+    retention: {type: months, months: 3}
+    grace_days: 14
+    max_delete: 30
+    compression: zip
+    cost: {per: session, mb: 1.08}
+  archive:
+    # 配布物はその場で置き換えるため、ここは移行前の保全用の写し（release 資産など）だけを置く。
+    prefix: archive/originals/
+    owner: migration
+    readers: {operator: 365}
+    retention: {type: days, days: 365, basis: created}
+    grace_days: 7
+    max_delete: 200
+    drain: true
+    compression: none
+    # release CSV(圧縮後) 44 + release XLSX 79 + 月次 1。余裕を見て 200。
+    cost: {per: fixed, mb: 200, scale: false, one_off: true}
+  legacy_input:
+    prefix: derived-inputs/snapshots/
+    owner: migration
+    readers: {regenerate: 1825}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: gzip
+    # 取り込んだ原本 CSV(gz) 約 120 日 × 0.6MB + 旧入力 70MB。対象日は 2026 年。
+    cost: {per: fixed, mb: 145, scale: false, one_off: true, age_days_at_start: 180}
+  run_artifact:
+    prefix: runs/
+    owner: pipeline
+    readers: {pipeline: 3, operator: 7}
+    retention: {type: days, days: 14, basis: created}
+    grace_days: 1
+    max_delete: 250
+    compression: none
+    cost: {per: session, mb: 4.2}
+
+derived:
+  snapshot_only:
+    prefix: derived-snapshots/
+    owner: pipeline
+    readers: {pipeline: 30, audit: 1825}
+    retention: {type: days, days: 1826, basis: slot}
+    grace_days: 7
+    max_delete: 30
+    compression: parquet
+    cost: {per: session, mb: 0.483, initial_sessions: 60, fixed_mb: 24.6}
+  web_asof:
+    prefix: derived-web-asof/
+    owner: pipeline
+    readers: {bff: 350}  # 短縮時の下限 245 営業日でも満たすこと
+    retention: {type: sessions, sessions: 300, shrink_sessions: 245, retired_days: 30}
+    grace_days: 14
+    max_delete: 30
+    compression: gzip
+    # 従来形式 8.64MB/日 × 列指向 JSON の最悪比 0.76。
+    cost: {per: session, mb: 6.57, raw_mb: 8.64, extra_sessions: 10}
+
+mirrors:
+  mirror_work:
+    prefix: 011_work/
+    owner: ops
+    readers: {users: 90}
+    retention: {type: months, months: 3}
+    managed_by: ops.dist.cleanup_mirrors
+    grace_days: 0
+    max_delete: 0
+    compression: none
+    cost: {per: session, mb: 1.76}
+  mirror_paid:
+    prefix: 0012_paid/
+    owner: ops
+    readers: {users: 90}
+    retention: {type: months, months: 3}
+    managed_by: ops.dist.cleanup_mirrors
+    grace_days: 0
+    max_delete: 0
+    compression: zip
+    cost: {per: session, mb: 1.08}
+
+# 旧領域。書込み不可。gc: 移行完了後に日次削除の対象 / cleanup: 承認済み一覧でのみ削除。
+legacy:
+  legacy_ohlc_cache: {prefix: cache/ohlc-store-zip-v2/, disposal: cleanup}
+  legacy_index_cache: {prefix: cache/index-store-zip-v1/, disposal: cleanup}
+  legacy_jpx_url: {prefix: cache/jpx-url/, disposal: cleanup}
+  legacy_universe: {prefix: cache/universe-patched/, disposal: cleanup}
+  legacy_published_work: {prefix: published/0011_work/, disposal: gc, retention: {type: months, months: 3}}
+  legacy_published_paid: {prefix: published/0012_paid/, disposal: gc, retention: {type: months, months: 3}}
+  legacy_runs: {prefix: runs/daily/, disposal: gc, retention: {type: days, days: 14, basis: created}}
+  legacy_monthly: {prefix: monthly/monthly-, disposal: cleanup}
+  legacy_snapshot_inputs: {prefix: derived-inputs/snapshots/trade-date=, disposal: cleanup}
+  legacy_series: {prefix: derived-series/, disposal: cleanup}
+  legacy_mnc: {prefix: derived-inputs/monthly-new-core/, disposal: cleanup}
+
+cleanup:
+  old_cache_prefixes: [cache/ohlc-store-zip-v2/, cache/index-store-zip-v1/]
+  # 既定で保全する旧キャッシュ。現行ポインタ先と各月の最終世代も既定で保全する。
+  old_cache_keep: [cache/ohlc-store-zip-v2/ohlc_store.zip, cache/index-store-zip-v1/index_store.zip]
+  unindexed_series:
+    prefixes:
+      - derived-series/metric-set=13209d23-ded6-482d-be08-7da6062013c0/
+      - derived-series/metric-set=11111111-2222-3333-4444-555555555555/
+    modified_before: "2026-09-15T00:00:00+00:00"
+    wait_days: 7
+  retirement:
+    test_sets: [11111111-2222-3333-4444-555555555555, 22222222-3333-4444-5555-666666666666]
+    wait_days: 0
+    # 索引に無い実体も一緒に消す領域。
+    unindexed_prefixes:
+      - derived-inputs/monthly-new-core/
+      - derived-series/metric-set=11111111-2222-3333-4444-555555555555/
+      - derived-series/metric-set=22222222-3333-4444-5555-666666666666/
+      - derived-snapshots/metric-set=11111111-2222-3333-4444-555555555555/
+      - derived-snapshots/metric-set=22222222-3333-4444-5555-666666666666/
+      - derived-web-asof/metric-set=11111111-2222-3333-4444-555555555555/
+      - derived-web-asof/metric-set=22222222-3333-4444-5555-666666666666/
+  backup_retention_days: 90
+  backup_copies: 2
+  trial_batch: 1000
+  workers: 16
+
+# DB テーブル。retention:
+#   forever | lifecycle（実体と同じ。purged 後 90 日）| with_parent | days: N | keep: N | user | legacy（撤去待ち）
+# 表を追加するときはここに 1 行足す。optional: true は未作成でも許す。
+# days / keep の表を足す場合は、その migration で storage_retention_extra にも 1 行入れる。
+tables:
+  runs: {owner: ops, retention: days, days: 1826}
+  storage_kinds: {owner: store, retention: forever}
+  storage_objects: {owner: store, retention: lifecycle}
+  storage_pins: {owner: store, retention: expiry}
+  storage_markers: {owner: store, retention: forever}
+  mirror_deliveries: {owner: ops, retention: with_parent}
+  derived_write_policy: {owner: store, retention: forever}
+  derived_profile_parts: {owner: store, retention: forever}
+  derived_generation_runs: {owner: store, retention: days, days: 1826}
+  derived_object_index: {owner: store, retention: lifecycle}
+  storage_gc_runs: {owner: store, retention: days, days: 1826}
+  storage_prune_log: {owner: store, retention: forever}
+  storage_audits: {owner: store, retention: days, days: 1826}
+  storage_cleanup_runs: {owner: store, retention: forever}
+  storage_retention_extra: {owner: store, retention: forever}
+  metric_definitions: {owner: engine, retention: forever}
+  metric_versions: {owner: engine, retention: forever}
+  metric_set_versions: {owner: engine, retention: forever}
+  metric_set_members: {owner: engine, retention: forever}
+  active_metric_set: {owner: engine, retention: forever}
+  download_grants: {owner: web, retention: days, days: 400}
+  entitlements: {owner: web, retention: user}
+  user_preferences: {owner: web, retention: user}
+  scheduled_slots: {owner: ops, retention: days, days: 1826, optional: true}
+  user_preferences_history: {owner: web, retention: keep, keep: 200, optional: true}
+  artifact_index: {owner: store, retention: legacy}
+  cache_index: {owner: store, retention: legacy}
+  cache_pointers: {owner: store, retention: legacy}
+  monthly_snapshots: {owner: store, retention: legacy}
+  publish_status: {owner: store, retention: legacy}
+  latest_derived_observations: {owner: store, retention: legacy}
+  latest_derived_observations_staging: {owner: store, retention: legacy}
+  derived_generation_series_cas: {owner: store, retention: legacy}
+  series_write_leases: {owner: store, retention: legacy}
+  adr005_cache_key_leases: {owner: store, retention: legacy}
+  adr005_runtime_config: {owner: store, retention: legacy}
+  monthly_new_core_backfill_requests: {owner: store, retention: legacy}
+  monthly_new_core_backfill_events: {owner: store, retention: legacy}
+  monthly_new_core_backfill_outbox: {owner: store, retention: legacy}
+  monthly_new_core_series_repairs: {owner: store, retention: legacy}
+  request_release_links: {owner: store, retention: legacy}

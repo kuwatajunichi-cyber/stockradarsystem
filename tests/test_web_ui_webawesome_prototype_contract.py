@@ -1,41 +1,23 @@
-"""Production-parity contracts for the Web Awesome surface prototype."""
+"""Contracts for the Web Awesome surface prototype, frozen as an evaluation record."""
 
 from __future__ import annotations
 
 import json
 from pathlib import Path
 
+
 import pytest
+
+pytestmark = pytest.mark.unit
 
 
 _REPO = Path(__file__).resolve().parents[1]
 _PROTOTYPE = _REPO / "prototypes" / "web-ui-webawesome"
-_PRODUCTION = _REPO / "workers" / "web-ui-static" / "assets"
+_PRODUCTION = _REPO / "workers" / "web-ui-static" / "ui"
 
 
 def _text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
-
-
-def _expected_prototype_html() -> str:
-    production = _text(_PRODUCTION / "index.html")
-    production = production.replace(
-        '<link rel="stylesheet" href="/styles.css" />',
-        '<script type="module" src="/src/theme.js"></script>',
-    )
-    production = production.replace(
-        '  <script src="/price-text.js"></script>\n'
-        '  <script src="/app.js"></script>\n'
-        '  <script type="module" src="/live.js"></script>',
-        '  <script src="/price-text.js"></script>\n'
-        '  <script src="/production-app.js"></script>\n'
-        '  <script type="module" src="/src/mock-live.js"></script>',
-    )
-    return (
-        "<!-- Generated from workers/web-ui-static/assets/index.html. "
-        "Do not hand-edit. -->\n"
-        + production
-    )
 
 
 @pytest.mark.unit
@@ -70,9 +52,6 @@ def test_webawesome_prototype_is_pinned_and_buildable() -> None:
         "@vaadin/vaadin-lumo-styles": "24.4.0",
     }
     assert package["devDependencies"]["vite"] == "8.3.2"
-    assert package["scripts"]["sync"] == "node scripts/sync-production.mjs"
-    assert package["scripts"]["dev"] == "npm run sync && vite --host 127.0.0.1"
-    assert package["scripts"]["build"] == "npm run sync && vite build"
 
 
 @pytest.mark.unit
@@ -86,9 +65,7 @@ def test_prototype_is_evaluation_record_not_production_sync_target() -> None:
     assert "/price-text.js" in html
     assert "/src/mock-live.js" in html
     assert "library-switcher" not in production
-    assert "/chrome.js" in production
-    assert "/chrome.css" in production
-    assert html == _expected_prototype_html()
+    assert "prototypes" not in _text(_PRODUCTION.parent / "vite.config.js")
 
 
 @pytest.mark.unit
@@ -96,26 +73,8 @@ def test_prototype_keeps_local_evaluation_copies() -> None:
     assert (_PROTOTYPE / "public" / "production-app.js").is_file()
     assert (_PROTOTYPE / "public" / "price-text.js").is_file()
     assert (_PROTOTYPE / "src" / "production.css").is_file()
-    assert (_PROTOTYPE / "public" / "production-app.js").read_bytes() == (
-        _PRODUCTION / "app.js"
-    ).read_bytes()
-    assert (_PROTOTYPE / "public" / "price-text.js").read_bytes() == (
-        _PRODUCTION / "price-text.js"
-    ).read_bytes()
-    assert (_PROTOTYPE / "src" / "production.css").read_bytes() == (
-        _PRODUCTION / "styles.css"
-    ).read_bytes()
-
-
-@pytest.mark.unit
-def test_sync_script_is_fail_fast_and_copies_production_assets() -> None:
-    sync = _text(_PROTOTYPE / "scripts" / "sync-production.mjs")
-
-    assert 'copyFileSync(productionAppPath, generatedAppPath)' in sync
-    assert 'copyFileSync(productionPriceTextPath, generatedPriceTextPath)' in sync
-    assert 'copyFileSync(productionCssPath, generatedCssPath)' in sync
-    assert "if (!html.includes(stylesheetTag))" in sync
-    assert "if (!html.includes(productionScripts))" in sync
+    # 試作は凍結済み。本番の旧配置は存在せず、同期の入力にならない。
+    assert not (_PRODUCTION.parent / "assets").exists()
 
 
 @pytest.mark.unit
@@ -462,4 +421,3 @@ def test_graph_keeps_production_series_math() -> None:
         assert 'const RS_POS = "82,255,134"' in blob
         assert 'const RS_NEG = "255,65,0"' in blob
         assert "function drawChart" in blob
-    assert generated_app == production_app

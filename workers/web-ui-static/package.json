@@ -4,12 +4,17 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
-    "dev": "vite build --watch"
+    "dev": "vite build && node dev/harness.js",
+    "test": "node --test test/*.test.js",
+    "test:e2e": "vite build && playwright test"
   },
   "dependencies": {
-    "@awesome.me/webawesome": "3.14.0"
+    "@awesome.me/webawesome": "3.14.0",
+    "@supabase/supabase-js": "2.121.0"
   },
   "devDependencies": {
-    "vite": "8.3.2"
+    "@playwright/test": "1.66.1",
+    "vite": "8.3.2",
+    "wrangler": "4.177.0"
   }
 }

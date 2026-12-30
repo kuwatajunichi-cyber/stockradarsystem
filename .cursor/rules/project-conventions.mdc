@@ -8,28 +8,31 @@ alwaysApply: true
 ## スコープ
 
 - 投資助言・売買シグナルは出さない。**調査候補の抽出**と**定量指標の出力**に限定する。
-- データ取得・利用については README の「重要事項（データ取得・利用ポリシー）」に従う。
+- データ取得・利用は README の「重要事項（データ取得・利用ポリシー）」と `config/data_sources.yaml` に従う。提供元のアクセス制限を回避しない。
+
+## 設計
+
+- 現行の設計は `docs/adr/adr-006-pipeline-rebuild.md`、契約は `docs/contracts/adr006_*.md`。
+- 承認が要る変更は `docs/plans/quality_gate_scope_lock.md` を見る。
 
 ## ディレクトリ役割
 
-- **`src/stockradar/`**: コアロジック。ユニバース・指標・設定・ジョブなど。
-- **`scripts/`**: 実行用エントリ（`gdrive/`, `render_sheet/`, `run_monthly` 等）。新規 CLI はここに配置。
-- **`config/`**: YAML 等の設定ファイル（例: `jpx_limit_table.yaml`, `render_sheet.yaml`）。
-- **新規ジョブ**: `src/stockradar/jobs/` にモジュールを追加する。
+- **`src/stockradar/`**: `core`、`prices`、`engine`、`events`、`selection`、`store`、`ops`、`pipeline`。領域間は各 `api` モジュールを通す。
+- **`scripts/stockradar.py`**: 実行の入口。新しいコマンドは `src/stockradar/pipeline/cli.py` に足す。
+- **`config/`**: 秘密でない設定。機能フラグは `config/feature_flags.yaml` だけに置く。
+- **`supabase/migrations/`**: DB の変更。適用済みのファイルは書き換えない。
+- **`workers/`**: 起動用 Worker と内部向け Web。
+- **`.github/workflows/`**: 引数を渡すだけにし、判断を持たせない。
 
 ## 堅牢性
 
-- 「止まらない」より**「壊れない」**を優先する（README の「実行・運用方針」に従う）。
-- 欠損・取得失敗は **flags / manifest** で可視化する。
-- 成果物は **staging → latest** の原子更新とする。中途半端な状態を露出しない。
-
-## 実行形態
-
-- **バッチ・定時実行**を前提とする。常時稼働サーバーや対話 UI は想定しない。
+- 「止まらない」より**「壊れない」**を優先する（README の「実行・運用方針」）。
+- 結果は `core.outcome.Outcome` と登録済みの理由コードで返す。欠損・取得失敗・除外は理由コードかメタ情報で可視化する。
+- 成果物は `store` を通して `pending` → `committed` で原子的に確定する。保存物と表は `config/storage_lifecycle.yaml` に登録する。
+- 予定を変えたら `python -m stockradar.ops.schedule generate` を実行する。
 
 ## Python 依存関係
 
-- **正本**: `pyproject.toml` の `[project.dependencies]`（ランタイム）と `[project.optional-dependencies].dev`（pytest / ruff / mypy）。
-- **`requirements.txt`**: GitHub Actions が `pip install -r requirements.txt` するための薄いラッパー（`-e .` のみ）。**ここにパッケージ名・バージョンを書かない**。
-- **CI テスト**（`.github/workflows/test.yml`）: `pip install -e ".[dev]"`。
-- 依存を追加・更新するときは `pyproject.toml` を変更し、両方のインストール経路で import できることを確認する。
+- **正本**: `pyproject.toml`。固定版は `uv.lock`。CI と本番は `uv sync --locked` で導入する。
+- 依存を変えたら `uv lock` で更新する。
+- **`requirements.txt`** は手元用の代替（`-e .` のみ）。パッケージ名やバージョンを書かない。

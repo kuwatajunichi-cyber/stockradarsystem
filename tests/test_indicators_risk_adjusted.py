@@ -14,6 +14,8 @@ from stockradar.indicators.risk_adjusted import (
     compute_information_ratio,
 )
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.fixture
 def stock_df() -> pd.DataFrame:

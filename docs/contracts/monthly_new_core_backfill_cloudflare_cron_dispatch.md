@@ -1,5 +1,7 @@
 # Monthly new-Core backfill Cloudflare Cron dispatch (ADR-005)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_ops.md](adr006_ops.md) に置き換えた。
+
 ## Purpose
 
 Start the ADR-005 outbox poller on the same Cloudflare Worker Cron path as Daily / Monthly / patch. The Monthly workflow does not chain-dispatch the worker.

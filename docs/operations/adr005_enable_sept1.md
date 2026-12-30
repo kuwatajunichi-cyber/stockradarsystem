@@ -1,5 +1,7 @@
 # ADR-005 enable window (9/1 00:00-10:59 JST)
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 **Status (2026-09-01): ENABLE APPLIED + SEPT DRAIN + live_gate_005 CLOSED** — enable `docs/operations/evidence/adr005_enable_20260901.json`; drain `docs/operations/evidence/adr005_live_gate_sept1_drain_20260901.json`; capacity `docs/operations/evidence/adr005_capacity_remeasure_20260901.json`.  
 `feature_start=2026-09`, `bootstrap_complete=true`, grandfather 0. Monthly [#33460880750](https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/33460880750) created runnable request `mnc-v1-883eee…` (17 codes / 68 dates). Final worker [#33486886519](https://github.com/kuwatajunichi-cyber/stockradarsystem/actions/runs/33486886519) completed (`last_committed=2026-08-31`). `live_gate_005` is **closed** (`overall_status: closed` on [adr005_gate_status.yaml](adr005_gate_status.yaml); capacity remeasure PASS).
 

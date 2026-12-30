@@ -2,12 +2,16 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from stockradar.event_causes.scoring import (
     CandidateEvent,
     ScoreWeights,
     classify_cause_type,
     rank_candidates,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def test_rank_candidates_prefers_company_specific_tdnet_event() -> None:

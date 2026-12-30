@@ -1,0 +1,37 @@
+# 共通計算エンジン（stockradar.engine）の設定。
+# 指標の計算パラメータはカタログ（config/metrics/*.yaml）だけが持つ。ここには置かない。
+version: 1
+
+quality:
+  # 分母は「その日の行数 × カタログの指標数」。列ごとは行数。
+  missing_degraded_above: 0.01
+  missing_failed_above: 0.05
+  column_missing_failed_above: 0.10
+  candle_errors_degraded_at: 1
+  candle_errors_failed_at: 10
+  # 当日の足がない銘柄の除外上限（価格取込側と同じ基準）
+  excluded_degraded_at: 3
+  excluded_failed_at: 10
+
+comparison:
+  # 許容誤差 = max(abs_tol, |x| * rel_tol)。整数は完全一致。
+  abs_tol: 1.0e-9
+  rel_tol: 1.0e-8
+
+projection:
+  budget_seconds: 600
+  # 足のある行の欠損率、または売買停止行の比率がこれを超えたら degraded
+  missing_degraded_above: 0.01
+  column_missing_degraded_above: 0.10
+  suspended_degraded_above: 0.01
+  # 最古の出力日より前に欲しい助走本数（perfect_order_days の打ち切り対策）
+  warmup_bars: 1000
+
+market_surge:
+  z_above: 2.0
+  ratio_above: 0.15
+  note: "この日は売買代金が急増した銘柄が全体の{percent}%を占めています。指数の入れ替えなど市場全体の要因が影響している可能性があります。"
+
+bundle:
+  # 最終足（CSV の値）と再計算値の不一致を記録する閾値
+  mismatch_abs_tol: 1.0e-6

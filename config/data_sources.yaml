@@ -1,0 +1,111 @@
+# データ源台帳（ADR-006 K5）。契約は docs/contracts/adr006_events.md。
+# 未登録の提供元、または permission.status が利用可能な状態でない提供元は起動前に拒否する。
+#
+# permission.status:
+#   permitted           提供元からの許諾を記録済み
+#   confirmed_by_owner  リポジトリ所有者が現行の取得方法の適合を確認した（confirmed by owner）
+#   existing_use        台帳導入前からの利用を継続。個別の確認記録は台帳にない
+#   unreviewed / denied 利用不可
+# redistribution.status: allowed / prohibited / unspecified（台帳に記録なし）
+# retention.basis: contract（契約上の上限）/ operational（本システムの運用上限）
+version: 1
+
+sources:
+  kabutan:
+    provider: "株探（kabutan.jp）"
+    terms_url: "https://info.kabutan.jp/terms-all/"
+    checked_on: "2026-12-30"
+    review_by: null
+    permission:
+      status: confirmed_by_owner
+      note: "Compliance of current fetching was confirmed by owner on 2026-12-30."
+    redistribution:
+      status: unspecified
+      note: "再配布条件の詳細は台帳に記録されていない。"
+    retention:
+      max_days: 45
+      basis: operational
+    allowed_hosts:
+      - kabutan.jp
+    # 提供元が発行した接続先を EVENTS_KABUTAN_ENDPOINT / EVENTS_KABUTAN_FEED_URL で使う場合に追加する。
+    authorized_hosts: []
+
+  tdnet:
+    provider: "東京証券取引所 適時開示情報閲覧サービス（TDnet）"
+    # 免責事項は一覧ページ下部に、このスクリプトから表示される。
+    terms_url: "https://www.release.tdnet.info/inbs/js/I_MENSEKI.js"
+    checked_on: "2026-12-30"
+    review_by: null
+    permission:
+      status: confirmed_by_owner
+      note: "Compliance of current fetching was confirmed by owner on 2026-12-30."
+    redistribution:
+      status: unspecified
+      note: "再配布条件の詳細は台帳に記録されていない。"
+    retention:
+      max_days: 45
+      basis: operational
+    allowed_hosts:
+      - www.release.tdnet.info
+    authorized_hosts: []
+
+  yfinance:
+    provider: "Yahoo Finance（yfinance 経由）"
+    terms_url: "https://legal.yahoo.com/us/en/yahoo/terms/otos/index.html"
+    checked_on: "2026-12-30"
+    review_by: null
+    permission:
+      status: existing_use
+      note: "台帳導入前からの利用を継続。checked_on は台帳への登録日。"
+    redistribution:
+      status: prohibited
+      note: "README の方針により生の OHLCV は再配布しない。"
+    retention:
+      max_days: null
+      basis: operational
+    allowed_hosts:
+      - finance.yahoo.com
+      - query1.finance.yahoo.com
+      - query2.finance.yahoo.com
+      - fc.yahoo.com
+      - guce.yahoo.com
+    authorized_hosts: []
+
+  jpx:
+    provider: "日本取引所グループ（JPX）"
+    terms_url: "https://www.jpx.co.jp/term-of-use/"
+    checked_on: "2026-12-30"
+    review_by: null
+    permission:
+      status: existing_use
+      note: "台帳導入前からの利用を継続。checked_on は台帳への登録日。"
+    redistribution:
+      status: unspecified
+      note: "再配布条件の詳細は台帳に記録されていない。"
+    retention:
+      max_days: null
+      basis: operational
+    allowed_hosts:
+      - www.jpx.co.jp
+      - jpx.co.jp
+      - quote.jpx.co.jp
+    authorized_hosts: []
+
+# データ源ではない基盤の通信先。先頭の "*." はサブドメインとその親ドメインを許す。
+infrastructure_hosts:
+  - "*.supabase.co"
+  - "*.supabase.com"
+  - "*.supabase.in"
+  - "*.r2.cloudflarestorage.com"
+  - "*.cloudflare.com"
+  - "*.workers.dev"
+  - "*.github.com"
+  - "*.githubusercontent.com"
+  - "*.hc-ping.com"
+  - "*.healthchecks.io"
+  - "*.dropboxapi.com"
+  - "*.dropbox.com"
+  - "*.googleapis.com"
+  - "*.google.com"
+  - localhost
+  - 127.0.0.1

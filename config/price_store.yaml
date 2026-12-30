@@ -1,0 +1,106 @@
+# 価格ストア（ADR-006 K1）の設定。契約は docs/contracts/adr006_prices.md。
+version: 1
+
+# 調整方針。指標セットの fingerprint には含めない。
+adjustment_policy: split_and_dividend
+
+history:
+  initial_start: "2022-06-01"      # 初回構築の開始日
+  first_output_date: "2026-07-02"  # 保持している最古の出力日
+  retention_years: 5               # 出力を保持する年数。これを超えたら開始日を年 1 回繰り上げる
+  warmup_sessions: 1000            # 最古の出力日より前に持つ助走
+  sufficient_bars: 272             # history=sufficient の下限（除外判定には使わない）
+
+ingest:
+  settle_minutes: 15               # 取引終了からこの分数が過ぎた営業日の足だけを取り込む
+  overlap_sessions: 10             # 差分取得で重ねる営業日数
+  price_tolerance: 0.0001          # 重複区間の価格の許容相対差
+  action_tolerance: 0.001          # 権利イベント値の許容相対差
+  volume_tolerance: 0.01           # 出来高の許容相対差（超過は足単位で更新）
+  rotation_days: 20                # 毎日 1/rotation_days を全期間照合
+  priority_months: [3, 9]          # この月末の後 1 か月は権利落ちのあった銘柄を優先
+  retry_count: 2                   # 当日足がない銘柄の再試行回数
+  retry_wait_sec: 60
+  mass_action_loss: 3              # 全期間応答でイベントが全滅したとき、既存がこの件数以上なら応答を拒否
+
+prelisting:
+  head_bars: 5
+  min_run: 20
+  boundary_days: 10                # 開始日からこの暦日数以内に始まる系列は「境界」として記録する（除去は同じく行う）
+
+gate:
+  tolerance: 1.02
+  minor_max: 1.25
+  expanded_max: 4.05
+  at_limit: 0.95
+  post_listing_bars: 5
+  absurd_ratio: 20
+  moderate_low: 0.65
+  moderate_high: 1.55
+  misalign_window: 5
+  misalign_log_tol: 0.2
+  invalid_dividend_yield: 0.5
+  ohlc_tolerance: 0.0001
+  unscaled_dividend:
+    min_split: 2
+    window_bars: 800
+    same_tol: 0.02
+    same_min_yield: 0.015
+    min_yield: 0.025
+    min_multiple: 1.6
+    split_factor: 0.7
+  partial_adjust:
+    lot: 100
+    max_share: 0.2
+
+quarantine:
+  hold_sessions: 10                # 中程度の自動解除、大幅の長期保留移行までの営業日数
+  change_tolerance: 0.01           # 中程度で「変化なし」とみなす比の相対差
+  long_hold_degraded: 6
+
+exclusion:
+  degraded_from: 3
+  fail_from: 10
+  fetch_error_degraded_from: 1
+  repeat_notice: 5
+  late_window_sessions: 60
+  late_no_trade_skip: 2
+  log_retention_sessions: 1300
+
+split_delay:
+  max_share: 0.04
+  max_other: 9
+
+benchmark:
+  symbols:
+    topix: "1475.T"
+    nikkei: "^N225"
+  peers: ["1306.T", "1308.T", "1348.T"]
+  divergence_degraded: 0.05
+  divergence_fail: 0.15
+  move_fail: 0.20
+  retry_count: 2
+  retry_wait_sec: 30
+
+legacy:
+  splice_overlap: 20
+  spread_tolerance: 0.001
+  fill_window: 5
+  max_fill_bars: 5                 # これを超えて欠ける応答は短い応答。廃止済みなら旧データ扱い、上場中なら構築失敗
+  max_error_fallback: 9            # 上場廃止済みの銘柄を取得エラーで旧データへ退避してよい上限
+
+universe:
+  extra_sessions: 20               # min_bars に上乗せして取得する営業日数
+  retry_count: 1
+
+provider:
+  batch_size: 100
+  threads: 4
+  timeout_sec: 20
+  batch_wait_sec: 1
+  retries: 3
+  backoff_sec: [5, 15, 30]
+  empty_retries: 1
+  abort_after_failed_batches: 2    # 全滅したバッチがこの数だけ続いたら残りを取りに行かない
+  mass_empty_min: 20               # バッチ内の空応答がこの件数以上かつ
+  mass_empty_share: 0.5            # この割合以上なら障害とみなす

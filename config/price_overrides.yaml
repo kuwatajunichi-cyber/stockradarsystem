@@ -1,0 +1,184 @@
+# 価格の補正表と受容表（ADR-006 K1）。書式は docs/contracts/adr006_prices.md。
+# 提供元の値はストアに残り、読み出しと検査の時にここを重ねる。
+# 金額は権利落ち日の分割後 1 株あたり、価格は未調整値で書く。
+# expect_* は提供元の値が一致するときだけ適用する条件（提供元が直した後の二重補正を防ぐ）。
+version: 1
+overrides:
+  # ---- 確認済みの補正 ----
+  - code: "1475.T"
+    type: scale_bars
+    start: 2024-08-08
+    end: 2024-08-09
+    price_factor: 10
+    volume_factor: 0.1
+    expect_date: 2024-08-08
+    expect_close: 25.23
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:10 の受益権分割の直後 2 本だけ提供元の価格が 1/10、出来高が 10 倍になっている。前後の水準と他の TOPIX ETF に合わせて戻す。"
+    evidence: "https://www2.jpx.co.jp/disc/14750/140120240716549484.pdf"
+
+  - code: "1306.T"
+    type: scale_bars
+    start: 2026-03-30
+    end: 2026-03-31
+    price_factor: 10
+    volume_factor: 0.1
+    expect_date: 2026-03-30
+    expect_close: 37.64
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:10 の受益権分割（効力発生 2026-04-01）の権利落ち直後 2 本だけ提供元の価格が 1/10、出来高が 10 倍になっている。"
+    evidence: "https://www2.jpx.co.jp/disc/13060/140120260217563923.pdf"
+
+  - code: "5401"
+    type: set_dividend
+    date: 2025-09-29
+    expect_value: 60
+    value: 12
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:5 分割と同日の中間配当。提供元の 60 円は分割前の金額なので分割後の 12 円に直す。"
+    evidence: "https://www.nipponsteel.com/ir/library/settlement/pdf/20251105_300.pdf"
+
+  - code: "6474"
+    type: set_dividend
+    date: 2026-11-27
+    expect_value: 110
+    value: 22
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:5 分割と同日の期末配当（予想）。開示上は分割前の株式が対象の 110 円なので分割後の 22 円に直す。"
+    evidence: "https://www.nachi-fujikoshi.co.jp/dcms_media/other/20261005_Notice_of_Stock_Split.pdf"
+
+  - code: "6856"
+    type: set_dividend
+    date: 2026-12-29
+    expect_value: 640
+    value: 128
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:5 分割と同日の期末配当（予想）。開示上は分割前の株式が対象の 640 円なので分割後の 128 円に直す。"
+    evidence: "https://www2.jpx.co.jp/disc/68560/140120261113577997.pdf"
+
+  - code: "7921"
+    type: set_dividend
+    date: 2026-11-27
+    expect_value: 105
+    value: 35
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:3 分割と同日の中間配当。開示上、分割前 105 円は分割後 35 円。"
+    evidence: "https://equity.jiji.com/storage/tdnet/140120261223502143.pdf"
+
+  - code: "8227"
+    type: scale_bars
+    end: 2026-02-17
+    price_factor: 0.3333333333333333
+    volume_factor: 3
+    scale_dividends: true
+    expect_date: 2026-02-17
+    expect_close: 33120
+    verified: true
+    reviewed: 2026-12-30
+    note: "1:3 分割の権利落ち日は 2026-02-19。提供元は分割調整済みのはずの系列で 02-18 の 1 本だけを調整し、02-17 以前を未調整のまま返している。そのため未調整値へ戻すと 02-17 以前が実際の 3 倍になる。02-17 以前の価格・出来高・配当を実際の未調整水準に合わせる。"
+    evidence: "https://www.jpx.co.jp/markets/statistics-equities/monthly/t13vrt000000poko-att/17_kenri2602.pdf"
+
+  # ---- 既知の欠損 ----
+  - code: "1475.T"
+    type: accept_missing
+    date: 2025-10-24
+    verified: true
+    reviewed: 2026-12-30
+    note: "提供元と旧指数キャッシュの双方で欠けている。1308.T と 1348.T も同日が欠けている。補完せず欠損のまま受容する。"
+
+  # ---- 受容する過去の変動 ----
+  - code: "3134"
+    type: accept
+    date: 2025-10-30
+    expect_ratio: 0.4239
+    verified: true
+    reviewed: 2026-12-30
+    note: "子会社 NE の株式分配型スピンオフの権利落ち日。提供元にイベント記録がない。現行の調整方針ではスピンオフを調整しないため、そのまま受容する。"
+    evidence: "https://www2.jpx.co.jp/disc/31340/140120250728521519.pdf"
+
+  # ---- 原因未確認のまま受容する過去の変動（2026-12-30 の初回構築で検出） ----
+  - code: "6927"
+    type: accept
+    date: 2023-04-21
+    expect_ratio: 1.2725
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.27 倍、値幅の 1.40 倍）。値動きの荒い局面での上昇。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "9264"
+    type: accept
+    date: 2023-07-25
+    expect_ratio: 0.7762
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 0.78 倍、値幅の 1.60 倍）。寄り付きから大きく下げ、翌日に戻した下落。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "464A"
+    type: accept
+    date: 2023-12-18
+    expect_ratio: 0.7544
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 0.75 倍、値幅の 1.72 倍）。提供元の履歴開始（2023-12-06）から 8 本目で、出来高を伴う下落。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "3778"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 1.2744
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.27 倍、値幅の 1.63 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "4073"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 1.3089
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.31 倍、値幅の 2.15 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "4263"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 0.6854
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 0.69 倍、値幅の 1.79 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "4424"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 1.2565
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.26 倍、値幅の 1.36 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "6731"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 0.6774
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 0.68 倍、値幅の 2.00 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "9264"
+    type: accept
+    date: 2024-01-16
+    expect_ratio: 1.495
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.50 倍、値幅の 2.22 倍）。同日に複数銘柄で値幅超過が集中した。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"
+
+  - code: "1965"
+    type: accept
+    date: 2024-09-27
+    expect_ratio: 1.2429
+    verified: false
+    reviewed: 2026-12-30
+    note: "中程度の説明不能な変動（前日比 1.24 倍、値幅の 1.41 倍）。月末の権利落ち日で、出来高を伴う上昇。原因は未確認。所有者の承認により即時切替を優先し、提供元の値のまま受容する。"

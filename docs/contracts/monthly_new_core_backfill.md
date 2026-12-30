@@ -1,5 +1,7 @@
 # Monthly new-Core backfill runbook (ADR-005)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_engine.md](adr006_engine.md) に置き換えた。
+
 ## Status
 
 ADR-005 **Adopted**. Live gate closed 2026-09-01 (`docs/operations/adr005_gate_status.yaml`).

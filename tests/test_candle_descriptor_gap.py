@@ -33,7 +33,8 @@ def _two_day_ohlc(
 
 def test_gap_up_when_today_range_is_entirely_above_prev() -> None:
     """前日高 < 当日安 → 上窓（GAP_UP）。"""
-    df = _two_day_ohlc((99.0, 100.0, 98.0, 99.0), (102.0, 103.0, 101.0, 102.0))
+    # ギャップ主導にならないよう前日の値幅を広くとる
+    df = _two_day_ohlc((99.0, 100.0, 90.0, 99.0), (102.0, 103.0, 101.0, 102.0))
     labels, price_text = compute_candle_descriptors(df)
     assert "GAP_UP" in labels.split(",")
     assert "GAP_DOWN" not in labels.split(",")
@@ -42,7 +43,7 @@ def test_gap_up_when_today_range_is_entirely_above_prev() -> None:
 
 def test_gap_down_when_today_range_is_entirely_below_prev() -> None:
     """前日安 > 当日高 → 下窓（GAP_DOWN）。"""
-    df = _two_day_ohlc((99.0, 100.0, 98.0, 99.0), (96.0, 97.0, 95.0, 96.0))
+    df = _two_day_ohlc((99.0, 108.0, 98.0, 99.0), (96.0, 97.0, 95.0, 96.0))
     labels, price_text = compute_candle_descriptors(df)
     assert "GAP_DOWN" in labels.split(",")
     assert "GAP_UP" not in labels.split(",")

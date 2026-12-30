@@ -1,5 +1,7 @@
 # Issue #93 P1 — Dispatch failure observability runbook
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 **Purpose:** Document how to observe Cloudflare cron dispatch failures and escalate when Worker logs are unavailable.
 
 ## 1. Cloudflare Workers Observability (github-cron-dispatcher)

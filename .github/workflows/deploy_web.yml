@@ -1,0 +1,133 @@
+# Web（BFF と静的 UI）の配備と切戻し。契約は docs/contracts/adr006_web.md。
+# push での自動配備はリポジトリ変数 WEB_DEPLOY_ENABLED が "true" のときだけ動く。
+name: deploy_web
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "workers/web-ui-bff/**"
+      - "workers/web-ui-static/**"
+      - "workers/shared/**"
+      - "config/link_policy.json"
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "deploy=配備 / drill=配備して直後に戻す訓練 / rollback=切戻し"
+        type: choice
+        options: [deploy, drill, rollback]
+        default: deploy
+      csp_mode:
+        description: "CSP の適用方法"
+        type: choice
+        options: [enforce, report-only]
+        default: enforce
+      bff_version:
+        description: "rollback 先の BFF 版 ID（空なら直前の版）"
+        type: string
+        default: ""
+      static_version:
+        description: "rollback 先の静的 UI 版 ID（空なら直前の版）"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-web
+  cancel-in-progress: false
+
+env:
+  ACTION: ${{ inputs.action || 'deploy' }}
+
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.WEB_DEPLOY_ENABLED == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install
+        if: env.ACTION != 'rollback'
+        run: npm ci --prefix workers/web-ui-static
+      - name: Unit tests
+        if: env.ACTION != 'rollback'
+        run: |
+          npm test --prefix workers/web-ui-bff
+          npm test --prefix workers/web-ui-static
+      - name: Build
+        if: env.ACTION != 'rollback'
+        env:
+          WEB_CSP_MODE: ${{ inputs.csp_mode || 'enforce' }}
+        run: npm run build --prefix workers/web-ui-static
+      - name: E2E
+        if: env.ACTION != 'rollback'
+        working-directory: workers/web-ui-static
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          npx --no-install playwright test
+      - name: Dry run
+        if: env.ACTION != 'rollback'
+        run: node workers/web-ui-static/deploy/cli.js dry-run
+      - name: Keep build
+        if: env.ACTION != 'rollback'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-dist
+          path: workers/web-ui-static/dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: web-production
+      url: https://web-ui-static.stockradarsystem.workers.dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24"
+      - name: Install
+        run: npm ci --prefix workers/web-ui-static
+      - name: Fetch build
+        if: env.ACTION != 'rollback'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: web-dist
+          path: workers/web-ui-static/dist
+      - name: Run
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          BFF_VERSION: ${{ inputs.bff_version }}
+          STATIC_VERSION: ${{ inputs.static_version }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          node workers/web-ui-static/deploy/cli.js "$ACTION" \
+            --commit "$GITHUB_SHA" --run-url "$RUN_URL" --report "$RUNNER_TEMP/deploy-report.json" \
+            --bff-version="$BFF_VERSION" --static-version="$STATIC_VERSION"
+      - name: Summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/deploy-report.json" ]; then
+            { echo '```json'; cat "$RUNNER_TEMP/deploy-report.json"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Keep report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: deploy-report
+          path: ${{ runner.temp }}/deploy-report.json
+          retention-days: 90
+          if-no-files-found: ignore

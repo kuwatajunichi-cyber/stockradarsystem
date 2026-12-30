@@ -1,5 +1,4 @@
 # Runtime dependencies: pyproject.toml [project.dependencies] (single source of truth).
-# GitHub Actions workflows: pip install -r requirements.txt
-# CI / local dev (tests, ruff, mypy): pip install -e ".[dev]"
-# Do not pin packages here — edit pyproject.toml only.
+# Pinned versions: uv.lock. CI and production install with `uv sync --locked`.
+# This file is a fallback for local installs. Do not pin packages here.
 -e .

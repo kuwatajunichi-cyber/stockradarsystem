@@ -1,49 +1,36 @@
-# 日次レポート スプレッドシート生成 (Render Sheet) v1.1
+# 日次レポート XLSX の生成
 
-## 概要
+日次ジョブの `publish` 段が、確定した日次入力から XLSX を作る。単独の workflow はない。
 
-Google Drive 上の CSV を読み込み、ローカル XLSX テンプレート（openpyxl）に流し込んで日次レポートを生成する。GCP の Sheets API に依存せず、Drive API のみ使用。
+- 実装: `src/stockradar/pipeline/render.py` の `render_xlsx(csv, day)`
+- 設定: `config/render_sheet.yaml`
+- テンプレート: `template_path` で指定する `config/templates/` の XLSX
+- 契約: [adr006_pipeline.md](contracts/adr006_pipeline.md) 第 5 節
 
-- **ワークフロー**: `.github/workflows/render_sheet.yml`
-- **スクリプト**: `scripts/render_sheet/render_sheet.py`（Drive クライアントは `scripts/gdrive/drive_client.py`）
-- **設定**: `config/render_sheet.yaml`
-- **テンプレート**: `config/render_sheet.yaml` の `template_path` で指定（例: `config/templates/indicators_template_v1.1.xlsx`）
+## テンプレート
 
-## 認証（OAuth）
+- ブック全体の名前定義 `headerAnchor` で、見出し行の左端のセルを指す。複数シートを指せる。
+- 見出しは CSV の列名と一致させる。右へたどって最初の空セルまでを列とみなす。
+- データは見出しの次の行から書く。テンプレートに残った値は消える。
+- 行が足りないときは書式と条件付き書式を延ばす。
 
-smoketest と同一の OAuth 認証を使用。**Drive API のみ**（Sheets API 不要）。
+## 設定
 
-- `GDRIVE_OAUTH_CLIENT_ID`
-- `GDRIVE_OAUTH_CLIENT_SECRET`
-- `GDRIVE_OAUTH_REFRESH_TOKEN`
+| 項目 | 内容 |
+|---|---|
+| `template_path` | テンプレートのパス |
+| `sort_column`、`sort_ascending` | 並び順。欠損は末尾 |
+| `sheet_protection` | 誤操作防止のシート保護。パスワードは使わない |
+| `link_label_map` | URL 列に表示するラベル |
+| `hyperlink_source_map` | 表示列に埋め込む URL 列 |
 
-### ローカルで認証情報を渡す（.env）
+リンクにするのは `config/link_policy.json` を通る URL だけ。
 
-ローカル実行時は、プロジェクトルートに **`.env`** を置くと自動で読み込まれます。
-
-1. `.env.example` をコピーして `.env` を作成する
-2. `.env` に上記3つの変数を記入する（`.env` は .gitignore 済みのためコミットされない）
+## 確認
 
 ```bash
-# Windows (PowerShell) の例
-copy .env.example .env
-# .env を編集して GDRIVE_OAUTH_* の値を記入
+uv run python scripts/stockradar.py preflight daily.yml
+uv run pytest tests/adr006/test_pipeline_render.py
 ```
 
-CI（GitHub Actions）では従来どおり Repository Secrets を環境変数として使用します。
-
-## 使い方
-
-### 単独テスト（workflow_dispatch）
-
-1. Actions → "Render Sheet (Daily Report)" を選択
-2. "Run workflow" をクリック
-3. `csv_drive_file_id` に CSV の Drive ファイル ID または共有リンクを入力
-4. 必要に応じて他入力も指定
-
-### 本番（日次ワークフロー連携）
-
-daily.yml の最後で、0011_work にアップロードした CSV の file_id を渡して render_sheet を呼び出し、出力を 0012_paid/YYYY-MM/ に保存する。
-
-- `output_folder_id`: 1sUA-HL04eOo9fCBa5fN1OxKRs0Sp-Wf5（0012_paid）
-- `run_date` から YYYY-MM フォルダを自動作成
+実データで試すには `--mode replay` で日次を実行し、`run_artifact` の `xlsx` を取り出す（[運用手順](operations/adr006_runbook.md)）。

@@ -2,14 +2,26 @@
 ローソク足の特徴量計算とラベル生成（OHLC descriptor）。
 
 ドキュメント: docs/OHLC_desripter_v1.3.md
+
+単日計算（compute_candle_descriptors）と一括計算（compute_candle_descriptors_batch）は
+同じ特徴量計算と同じ判定関数を使う。調整倍率の違いによる浮動小数点誤差で判定が
+変わらないよう、比率は小数 9 桁、価格は小数 4 桁に丸めてから比較する。
 """
 from __future__ import annotations
 
+import math
+from collections.abc import Sequence
+from functools import lru_cache
+
 import numpy as np
 import pandas as pd
+from numpy.lib.stride_tricks import sliding_window_view
+
+RATIO_DECIMALS = 9
+PRICE_DECIMALS = 4
 
 # JPX制限値幅テーブルのデフォルト（config/jpx_limit_table.yaml 読み込み失敗時のフォールバック）
-_DEFAULT_JPX_LIMIT_TABLE = [
+_DEFAULT_JPX_LIMIT_TABLE: list[tuple[float, float]] = [
     (100, 30),
     (200, 50),
     (500, 80),
@@ -50,39 +62,38 @@ _JPX_LIMIT_TABLE_CACHE: list[tuple[float, float]] | None = None
 
 
 def _load_jpx_limit_table() -> list[tuple[float, float]]:
-    """config/jpx_limit_table.yaml からJPX制限値幅テーブルを読み込む。失敗時はデフォルトを返す。"""
+    """config/jpx_limit_table.yaml からJPX制限値幅テーブルを読み込む。
+
+    ファイルが無い場合だけ既定表を使う。内容が壊れている場合は例外にする。
+    """
     global _JPX_LIMIT_TABLE_CACHE
     if _JPX_LIMIT_TABLE_CACHE is not None:
         return _JPX_LIMIT_TABLE_CACHE
 
-    from stockradar.config import get_jpx_limit_table_path
+    from stockradar.core.settings import config_path
 
-    path = get_jpx_limit_table_path()
+    path = config_path("jpx_limit_table.yaml")
     if not path.exists():
         _JPX_LIMIT_TABLE_CACHE = _DEFAULT_JPX_LIMIT_TABLE
-        return _JPX_LIMIT_TABLE_CACHE
+        return _DEFAULT_JPX_LIMIT_TABLE
 
-    try:
-        import yaml
+    import yaml
 
-        with open(path, encoding="utf-8") as f:
-            data = yaml.safe_load(f)
-        entries = data.get("table", [])
-        table: list[tuple[float, float]] = []
-        for e in entries:
-            th = e.get("threshold")
-            limit = float(e.get("limit_range", 0))
-            if th == "inf" or (isinstance(th, str) and th.lower() == "inf"):
-                th = float("inf")
-            else:
-                th = float(th)
-            table.append((th, limit))
-        if table:
-            _JPX_LIMIT_TABLE_CACHE = table
-            return _JPX_LIMIT_TABLE_CACHE
-    except Exception:
-        pass
-    _JPX_LIMIT_TABLE_CACHE = _DEFAULT_JPX_LIMIT_TABLE
+    with open(path, encoding="utf-8") as f:
+        data = yaml.safe_load(f)
+    entries = (data or {}).get("table", [])
+    table: list[tuple[float, float]] = []
+    for e in entries:
+        th = e.get("threshold")
+        limit = float(e.get("limit_range", 0))
+        if th == "inf" or (isinstance(th, str) and th.lower() == "inf"):
+            th = float("inf")
+        else:
+            th = float(th)
+        table.append((th, limit))
+    if not table:
+        raise ValueError(f"empty JPX limit table: {path}")
+    _JPX_LIMIT_TABLE_CACHE = table
     return _JPX_LIMIT_TABLE_CACHE
 
 
@@ -107,27 +118,85 @@ def get_limit_range(prev_close: float) -> float:
     return 10000000  # フォールバック
 
 
+def _ratio(x: np.ndarray) -> np.ndarray:
+    return np.round(x, RATIO_DECIMALS)
+
+
+def _price(x: np.ndarray) -> np.ndarray:
+    return np.round(x, PRICE_DECIMALS)
+
+
+def _price1(x: float) -> float:
+    return float(np.round(float(x), PRICE_DECIMALS))
+
+
+def _ratio1(x: float) -> float:
+    return float(np.round(float(x), RATIO_DECIMALS))
+
+
+def _arr(s: pd.Series) -> np.ndarray:
+    return s.to_numpy(dtype=float)
+
+
+def _shift1(a: np.ndarray) -> np.ndarray:
+    out = np.full(len(a), np.nan)
+    out[1:] = a[:-1]
+    return out
+
+
+def _true_range(h: np.ndarray, lo: np.ndarray, prev: np.ndarray | None) -> np.ndarray:
+    tr = h - lo
+    if prev is None:
+        return tr
+    # 前日終値が無い足は H-L（fmax は NaN を無視する）
+    return np.fmax(tr, np.fmax(np.abs(h - prev), np.abs(lo - prev)))
+
+
+def _div(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    with np.errstate(all="ignore"):
+        return a / np.where(b == 0, np.nan, b)
+
+
+def _aligned_prev(df: pd.DataFrame, prev_close: pd.Series | None) -> np.ndarray | None:
+    if prev_close is None:
+        return None
+    if prev_close.index.equals(df.index):
+        return _arr(prev_close)
+    return _arr(prev_close.reindex(df.index))
+
+
 def compute_true_range(df: pd.DataFrame, prev_close: pd.Series | None = None) -> pd.Series:
     """
     True Range (TR)を計算。
 
     Args:
         df: DataFrame（Open, High, Low, Close列、date index）
-        prev_close: 前日終値のSeries（indexはdfのindexより1日ずれている想定）
+        prev_close: 各行に対応する前日終値（df["Close"].shift(1) のように df と同じ index）
 
     Returns:
         Series（TR）
     """
-    h_l = df["High"] - df["Low"]
-    if prev_close is not None:
-        # prev_closeのindexを1日進めてdfと揃える
-        prev_close_aligned = prev_close.shift(-1).reindex(df.index, method="ffill")
-        h_prevc = abs(df["High"] - prev_close_aligned)
-        l_prevc = abs(df["Low"] - prev_close_aligned)
-        tr = pd.concat([h_l, h_prevc, l_prevc], axis=1).max(axis=1)
-    else:
-        tr = h_l
-    return tr
+    tr = _true_range(_arr(df["High"]), _arr(df["Low"]), _aligned_prev(df, prev_close))
+    return pd.Series(tr, index=df.index)
+
+
+def _features(o: np.ndarray, h: np.ndarray, lo: np.ndarray, c: np.ndarray,
+              prev: np.ndarray | None) -> dict[str, np.ndarray]:
+    tr = _true_range(h, lo, prev)
+    body = np.abs(c - o)
+    upper = h - np.fmax(o, c)
+    lower = np.fmin(o, c) - lo
+    return {
+        "TR": tr,
+        "B": body,
+        "U": upper,
+        "D": lower,
+        "dir": np.sign(c - o),
+        "br": _ratio(_div(body, tr)),
+        "ur": _ratio(_div(upper, tr)),
+        "dr": _ratio(_div(lower, tr)),
+        "gap": (o - prev) if prev is not None else np.full(len(o), np.nan),
+    }
 
 
 def compute_candle_features(df: pd.DataFrame, prev_close: pd.Series | None = None) -> pd.DataFrame:
@@ -136,40 +205,18 @@ def compute_candle_features(df: pd.DataFrame, prev_close: pd.Series | None = Non
 
     Args:
         df: DataFrame（Open, High, Low, Close列、date index）
-        prev_close: 前日終値のSeries
+        prev_close: 各行に対応する前日終値（df と同じ index）
 
     Returns:
-        DataFrame（追加列: TR, B, U, D, dir, br, ur, dr, gap, gap_atr, gap_dir, close_pos, hit_high, hit_low）
+        DataFrame（追加列: TR, B, U, D, dir, br, ur, dr, gap, close_pos, hit_high, hit_low）
     """
     result = df.copy()
-
-    # True Range
-    result["TR"] = compute_true_range(df, prev_close)
-
-    # ローソク基本量
-    result["B"] = abs(df["Close"] - df["Open"])  # 実体
-    result["U"] = df["High"] - pd.concat([df["Open"], df["Close"]], axis=1).max(axis=1)  # 上ヒゲ
-    result["D"] = pd.concat([df["Open"], df["Close"]], axis=1).min(axis=1) - df["Low"]  # 下ヒゲ
-    result["dir"] = np.sign(df["Close"] - df["Open"])  # 陽/陰/同値
-
-    # 比率
-    result["br"] = result["B"] / result["TR"].replace(0, np.nan)  # 実体比率
-    result["ur"] = result["U"] / result["TR"].replace(0, np.nan)  # 上ヒゲ比率
-    result["dr"] = result["D"] / result["TR"].replace(0, np.nan)  # 下ヒゲ比率
-
-    # ギャップ
-    if prev_close is not None:
-        prev_close_aligned = prev_close.shift(-1).reindex(df.index, method="ffill")
-        result["gap"] = df["Open"] - prev_close_aligned
-    else:
-        result["gap"] = np.nan
-
-    # close_pos, hit_high, hit_low
-    h_l_diff = df["High"] - df["Low"]
-    result["close_pos"] = (df["Close"] - df["Low"]) / h_l_diff.replace(0, np.nan)
-    result["hit_high"] = (df["Close"] == df["High"]).astype(int)
-    result["hit_low"] = (df["Close"] == df["Low"]).astype(int)
-
+    o, h, lo, c = (_arr(df[k]) for k in ("Open", "High", "Low", "Close"))
+    for key, values in _features(o, h, lo, c, _aligned_prev(df, prev_close)).items():
+        result[key] = values
+    result["close_pos"] = _div(c - lo, h - lo)
+    result["hit_high"] = (c == h).astype(int)
+    result["hit_low"] = (c == lo).astype(int)
     return result
 
 
@@ -187,6 +234,33 @@ def compute_atr(df: pd.DataFrame, period: int = 14) -> pd.Series:
     return df["TR"].ewm(span=period, adjust=False).mean()
 
 
+def _atr(tr: np.ndarray, period: int) -> np.ndarray:
+    return pd.Series(tr).ewm(span=period, adjust=False).mean().to_numpy()
+
+
+def _pct_rank(values: np.ndarray, window: int, pos: np.ndarray) -> np.ndarray:
+    """pos の各位置について、直近 window 本の中での百分位順位（同順位は平均）。"""
+    out = np.full(len(pos), np.nan)
+    if len(pos) == 0:
+        return out
+    min_periods = min(20, window // 4)
+    v = np.where(np.isfinite(values), values, np.nan)
+    padded = np.concatenate([np.full(window - 1, np.nan), v])
+    view = sliding_window_view(padded, window)
+    for s in range(0, len(pos), 512):
+        p = pos[s:s + 512]
+        w = view[p]
+        cur = v[p][:, None]
+        n = (~np.isnan(w)).sum(axis=1)
+        less = (w < cur).sum(axis=1)
+        equal = (w == cur).sum(axis=1)
+        ok = (n >= max(min_periods, 1)) & ~np.isnan(cur[:, 0])
+        with np.errstate(all="ignore"):
+            r = (less + (equal + 1) / 2.0) / n
+        out[s:s + 512] = np.where(ok, r, np.nan)
+    return out
+
+
 def compute_percentile_rank(series: pd.Series, window: int = 252) -> pd.Series:
     """
     Percentile rankを計算。
@@ -198,9 +272,37 @@ def compute_percentile_rank(series: pd.Series, window: int = 252) -> pd.Series:
     Returns:
         Series（percentile_rank, 0-1）
     """
-    return series.rolling(window=window, min_periods=min(20, window // 4)).apply(
-        lambda x: pd.Series(x).rank(pct=True).iloc[-1] if len(x) > 0 else np.nan, raw=False
-    )
+    values = _arr(series)
+    return pd.Series(_pct_rank(values, window, np.arange(len(values))), index=series.index, name=series.name)
+
+
+def _limit_label(o: float, h: float, lo: float, c: float, prev_close: float) -> str | None:
+    """制限値幅の疑いラベル。入力は小数 4 桁に丸めた価格。下の条件ほど優先。"""
+    limit_range = get_limit_range(prev_close)
+    limit_high = _price1(prev_close + limit_range)
+    limit_low = _price1(prev_close - limit_range)
+    hit_high = h >= limit_high
+    hit_low = lo <= limit_low
+    if not (hit_high or hit_low):
+        return None
+    label = None
+    if hit_high:
+        label = "LIMIT_HIGH_TOUCH"
+    if hit_low:
+        label = "LIMIT_LOW_TOUCH"
+    if hit_high and c >= limit_high:
+        label = "LIMIT_HIGH_TOUCH_STUCK"
+    if hit_low and c <= limit_low:
+        label = "LIMIT_LOW_TOUCH_STUCK"
+    if hit_high and o >= limit_high and c < limit_high:
+        label = "LIMIT_HIGH_OPEN_ONLY"
+    if hit_low and o <= limit_low and c > limit_low:
+        label = "LIMIT_LOW_OPEN_ONLY"
+    if h >= limit_high and o >= limit_high and c >= limit_high and lo >= limit_high:
+        label = "LIMIT_HIGH_FULL_STUCK"
+    if h <= limit_low and o <= limit_low and c <= limit_low and lo <= limit_low:
+        label = "LIMIT_LOW_FULL_STUCK"
+    return label
 
 
 def compute_limit_suspect_labels(
@@ -219,60 +321,75 @@ def compute_limit_suspect_labels(
     """
     if len(df) == 0:
         return None
-
     latest = df.iloc[-1]
-    o = latest["Open"]
-    h = latest["High"]
-    l = latest["Low"]
-    c = latest["Close"]
+    return _limit_label(
+        _price1(latest["Open"]), _price1(latest["High"]), _price1(latest["Low"]),
+        _price1(latest["Close"]), _price1(prev_close),
+    )
 
-    # 制限値幅を取得
-    limit_range = get_limit_range(prev_close)
-    limit_high = prev_close + limit_range
-    limit_low = prev_close - limit_range
 
-    # 高値・安値に到達したか
-    hit_limit_high = h >= limit_high
-    hit_limit_low = l <= limit_low
+def _labels(limit_label: str | None, tr: float, gap_atr: float, gap_pct: float, gap_tr: float,
+            q: float, br: float, ur: float, dr: float, direction: float) -> list[str]:
+    """1 本分のラベル判定（単日・一括で共通）。比率は丸め済み。"""
+    labels: list[str] = []
+    # 制限値幅テーブルを使った判定（S高・S安はレンジ0より優先）
+    if limit_label:
+        labels.append(limit_label)
+    elif tr == 0:
+        labels.append("INVALID_TR0")
 
-    # 優先順位の逆順（下から順）にチェック（最後に見つかったものが優先）
-    label = None
+    # INVALID_NAN の出力は無効（仕様 9.2.2）
 
-    # 1. Hが高値に到達：S高タッチ疑い
-    if hit_limit_high:
-        label = "LIMIT_HIGH_TOUCH"
+    has_gap_atr = not math.isnan(gap_atr)
+    if (has_gap_atr and gap_atr >= 5) or gap_pct >= 0.30:
+        labels.append("ACTION_SUSPECT")
+    if has_gap_atr and gap_atr >= 1.0 and tr > 0 and gap_tr >= 0.6:
+        labels.append("GAP_DOMINANT")
 
-    # 2. Lが安値に到達：S安タッチ疑い
-    if hit_limit_low:
-        label = "LIMIT_LOW_TOUCH"
+    if not math.isnan(q):
+        if q >= 0.95:
+            labels.append("RANGE_VERY_LARGE")
+        elif q >= 0.85:
+            labels.append("RANGE_LARGE")
+        elif q < 0.40:
+            labels.append("RANGE_VERY_SMALL" if q < 0.15 else "RANGE_SMALL")
 
-    # 3. Hが高値に到達し、Cも同値：S高タッチ後張付き疑い
-    if hit_limit_high and c >= limit_high:
-        label = "LIMIT_HIGH_TOUCH_STUCK"
+    has_wick = not (math.isnan(ur) or math.isnan(dr))
+    doji = False
+    if not math.isnan(br):
+        if br <= 0.10:
+            labels.append("DOJI")
+            doji = True
+        elif br >= 0.70:
+            if has_wick and max(ur, dr) <= 0.15:
+                labels.append("BODY_MARUBOZU_LIKE")
+        elif br >= 0.55:
+            labels.append("BODY_LONG")
+        elif br <= 0.25:
+            labels.append("BODY_SMALL")
+        else:
+            labels.append("BODY_MIDDLE")
 
-    # 4. Lが安値に到達し、Cも同値：S安タッチ後張付き疑い
-    if hit_limit_low and c <= limit_low:
-        label = "LIMIT_LOW_TOUCH_STUCK"
+    if has_wick:
+        if ur >= 0.45 and dr >= 0.45:
+            labels.append("WICK_BOTH_LONG")
+        elif ur >= 0.25 and dr >= 0.25:
+            labels.append("WICK_BOTH_PRESENT")
+        elif ur >= 0.45:
+            labels.append("WICK_UPPER_LONG")
+        elif dr >= 0.45:
+            labels.append("WICK_LOWER_LONG")
+        elif ur >= 0.25:
+            labels.append("WICK_UPPER_PRESENT")
+        elif dr >= 0.25:
+            labels.append("WICK_LOWER_PRESENT")
 
-    # 5. Hが高値に到達し、Oも同値、しかしCは到達しない：S高寄天疑い
-    if hit_limit_high and o >= limit_high and c < limit_high:
-        label = "LIMIT_HIGH_OPEN_ONLY"
-
-    # 6. Lが安値に到達し、Oも同値、しかしCは到達しない：S安寄底疑い
-    if hit_limit_low and o <= limit_low and c > limit_low:
-        label = "LIMIT_LOW_OPEN_ONLY"
-
-    # 7. OHLC全て高値に到達：S高完全張り付き疑い
-    # H, O, Cが制限高値に到達し、Lも制限高値に到達（実質的に全てが制限高値）
-    if h >= limit_high and o >= limit_high and c >= limit_high and l >= limit_high:
-        label = "LIMIT_HIGH_FULL_STUCK"
-
-    # 8. OHLC全て安値に到達：S安完全張り付き疑い
-    # H, O, Cが制限安値に到達し、Hも制限安値に到達（実質的に全てが制限安値）
-    if h <= limit_low and o <= limit_low and c <= limit_low and l <= limit_low:
-        label = "LIMIT_LOW_FULL_STUCK"
-
-    return label
+    if not doji:
+        if direction > 0:
+            labels.append("DIR_BULL")
+        elif direction < 0:
+            labels.append("DIR_BEAR")
+    return labels
 
 
 def compute_candle_labels(
@@ -292,114 +409,32 @@ def compute_candle_labels(
         gap_atr: gap_atr Series
 
     Returns:
-        Series（ラベル文字列、カンマ区切り）
+        ラベル文字列（カンマ区切り）
     """
-    labels_list = []
-
-    # 最新日の値を取得
-    latest_idx = df.index[-1] if len(df) > 0 else None
-    if latest_idx is None:
+    if len(df) == 0:
         return ""
-
-    latest_tr = df.loc[latest_idx, "TR"]
-    latest_gap_atr_val = gap_atr.loc[latest_idx] if latest_idx in gap_atr.index else np.nan
-    latest_gap = df.loc[latest_idx, "gap"]
-    latest_open = df.loc[latest_idx, "Open"]
-
-    # 制限値幅テーブルを使った判定（S高・S安はレンジ0より優先）
+    latest_idx = df.index[-1]
+    latest = df.iloc[-1]
+    tr = float(latest["TR"])
+    gap = float(latest["gap"])
+    gap_atr_val = float(gap_atr.loc[latest_idx]) if latest_idx in gap_atr.index else math.nan
     limit_label = None
     if prev_close is not None and not pd.isna(prev_close):
         limit_label = compute_limit_suspect_labels(df, prev_close)
-        if limit_label:
-            labels_list.append(limit_label)
-
-    # 異常ラベル（優先。ただし制限値幅ラベルが既にある場合はスキップ）
-    if latest_tr == 0 and limit_label is None:
-        labels_list.append("INVALID_TR0")
-
-    # INVALID_NANの出力はOFF（一旦無効化）
-    # if pd.isna(latest_atr_val) or latest_atr_val <= 0:
-    #     labels_list.append("INVALID_NAN")
-
-    # ACTION_SUSPECT
-    if not pd.isna(latest_gap_atr_val):
-        prev_close_approx = latest_open - latest_gap
-        if latest_gap_atr_val >= 5 or (
-            not pd.isna(prev_close_approx) and prev_close_approx != 0 and abs(latest_gap / prev_close_approx) >= 0.30
-        ):
-            labels_list.append("ACTION_SUSPECT")
-
-    # GAP_DOMINANT
-    if not pd.isna(latest_gap_atr_val) and latest_gap_atr_val >= 1.0:
-        if latest_tr > 0 and abs(latest_gap) / latest_tr >= 0.6:
-            labels_list.append("GAP_DOMINANT")
-
-    # GAP_UP / GAP_DOWN（窓ラベル）はcompute_candle_descriptorsで判定（前日データが必要なため）
-
-    # サイズラベル
+    base = float(latest["Open"]) - gap
+    gap_pct = _ratio1(abs(gap) / base) if base == base and base != 0 else math.nan
+    gap_tr = _ratio1(abs(gap) / tr) if tr > 0 else math.nan
     if isinstance(q_sr, pd.Series):
-        q_sr_val = q_sr.iloc[-1] if len(q_sr) > 0 else np.nan
+        q = float(q_sr.iloc[-1]) if len(q_sr) > 0 else math.nan
     else:
-        q_sr_val = q_sr
-
-    if not pd.isna(q_sr_val):
-        if q_sr_val >= 0.95:
-            labels_list.append("RANGE_VERY_LARGE")
-        elif q_sr_val >= 0.85:
-            labels_list.append("RANGE_LARGE")
-        elif q_sr_val < 0.40:
-            if q_sr_val < 0.15:
-                labels_list.append("RANGE_VERY_SMALL")
-            else:
-                labels_list.append("RANGE_SMALL")
-
-    # 形状ラベル（実体）
-    br_val = df["br"].iloc[-1] if len(df) > 0 else np.nan
-    if not pd.isna(br_val):
-        if br_val <= 0.10:
-            labels_list.append("DOJI")
-        elif br_val >= 0.70:
-            ur_val = df["ur"].iloc[-1] if len(df) > 0 else np.nan
-            dr_val = df["dr"].iloc[-1] if len(df) > 0 else np.nan
-            if not pd.isna(ur_val) and not pd.isna(dr_val):
-                if max(ur_val, dr_val) <= 0.15:
-                    labels_list.append("BODY_MARUBOZU_LIKE")
-        elif br_val >= 0.55:
-            labels_list.append("BODY_LONG")
-        elif br_val <= 0.25:
-            labels_list.append("BODY_SMALL")
-        else:
-            labels_list.append("BODY_MIDDLE")
-
-    # ヒゲラベル
-    ur_val = df["ur"].iloc[-1] if len(df) > 0 else np.nan
-    dr_val = df["dr"].iloc[-1] if len(df) > 0 else np.nan
-    if not pd.isna(ur_val) and not pd.isna(dr_val):
-        if ur_val >= 0.45 and dr_val >= 0.45:
-            labels_list.append("WICK_BOTH_LONG")
-        elif ur_val >= 0.25 and dr_val >= 0.25:
-            labels_list.append("WICK_BOTH_PRESENT")
-        elif ur_val >= 0.45:
-            labels_list.append("WICK_UPPER_LONG")
-        elif dr_val >= 0.45:
-            labels_list.append("WICK_LOWER_LONG")
-        elif ur_val >= 0.25:
-            labels_list.append("WICK_UPPER_PRESENT")
-        elif dr_val >= 0.25:
-            labels_list.append("WICK_LOWER_PRESENT")
-
-    # 方向ラベル
-    dir_val = df["dir"].iloc[-1] if len(df) > 0 else 0
-    if "DOJI" not in labels_list:
-        if dir_val > 0:
-            labels_list.append("DIR_BULL")
-        elif dir_val < 0:
-            labels_list.append("DIR_BEAR")
-
-    return ",".join(labels_list) if labels_list else ""
+        q = float(q_sr)
+    return ",".join(_labels(
+        limit_label, _price1(tr), _ratio1(gap_atr_val), gap_pct, gap_tr, _ratio1(q),
+        _ratio1(latest["br"]), _ratio1(latest["ur"]), _ratio1(latest["dr"]), float(latest["dir"]),
+    ))
 
 
-def compute_price_text(df: pd.DataFrame, labels: str, q_sr: float | pd.Series) -> str:
+def compute_price_text(df: pd.DataFrame | None, labels: str, q_sr: float | pd.Series) -> str:
     """
     価格挙動の自然言語テキストを生成。
 
@@ -433,7 +468,7 @@ def compute_price_text(df: pd.DataFrame, labels: str, q_sr: float | pd.Series) -
         limit_text = "S安タッチ疑い"
     if "LIMIT_HIGH_TOUCH" in label_set:
         limit_text = "S高タッチ疑い"
-    
+
     if limit_text:
         return limit_text
 
@@ -500,6 +535,69 @@ def compute_price_text(df: pd.DataFrame, labels: str, q_sr: float | pd.Series) -
 
     return "".join(parts) if parts else ""
 
+@lru_cache(maxsize=8192)
+def _text_for(labels: str) -> str:
+    return compute_price_text(None, labels, math.nan)
+
+
+class CandleFeatures:
+    """1 銘柄分の特徴量。1 回だけ計算し、任意の日のラベルを返す。
+
+    scale: 各足 t について「t 時点の価格 = df の価格 × scale[t]」。
+           値幅判定と窓判定だけをこの尺度に戻して行う。
+    """
+
+    def __init__(self, df: pd.DataFrame, scale: np.ndarray | None = None,
+                 atr_period: int = 14, percentile_window: int = 252):
+        self.index = df.index
+        self._o, self._h, self._l, self._c = (_arr(df[k]) for k in ("Open", "High", "Low", "Close"))
+        n = len(self._c)
+        self._scale = np.ones(n) if scale is None else np.asarray(scale, dtype=float)
+        if len(self._scale) != n:
+            raise ValueError("scale length must match df length")
+        self._window = percentile_window
+        self._prev = _shift1(self._c)
+        f = _features(self._o, self._h, self._l, self._c, self._prev)
+        self._f = f
+        atr = _shift1(_atr(f["TR"], atr_period)) if n else np.empty(0)
+        self._sr = _ratio(_div(f["TR"], atr))
+        gap = np.abs(f["gap"])
+        self._gap_atr = _ratio(_div(gap, atr))
+        self._gap_pct = _ratio(_div(gap, self._prev))
+        with np.errstate(all="ignore"):
+            self._gap_tr = _ratio(np.where(f["TR"] > 0, gap / f["TR"], np.nan))
+
+    def describe(self, positions: Sequence[int] | np.ndarray) -> list[tuple[str, str]]:
+        """指定位置の (candle_labels, price_text)。先頭の足は ("", "")。"""
+        pos = np.asarray(positions, dtype=np.int64)
+        valid = pos[pos >= 1]
+        k = self._scale[valid]
+        o, h, lo, c, pc, ph, pl, tr = (
+            _price(a * k).tolist()
+            for a in (self._o[valid], self._h[valid], self._l[valid], self._c[valid],
+                      self._prev[valid], self._h[valid - 1], self._l[valid - 1], self._f["TR"][valid])
+        )
+        q = _ratio(_pct_rank(self._sr, self._window, valid)).tolist()
+        gap_atr, gap_pct, gap_tr = (a[valid].tolist() for a in (self._gap_atr, self._gap_pct, self._gap_tr))
+        br, ur, dr, direction = (self._f[key][valid].tolist() for key in ("br", "ur", "dr", "dir"))
+
+        done: list[tuple[str, str]] = []
+        for i in range(len(valid)):
+            limit_label = None if math.isnan(pc[i]) else _limit_label(o[i], h[i], lo[i], c[i], pc[i])
+            labels = _labels(limit_label, tr[i], gap_atr[i], gap_pct[i], gap_tr[i],
+                             q[i], br[i], ur[i], dr[i], direction[i])
+            # 当日レンジが前日より上に完全に離れたら上窓、下なら下窓
+            if ph[i] < lo[i]:
+                labels.append("GAP_UP")
+            elif pl[i] > h[i]:
+                labels.append("GAP_DOWN")
+            joined = ",".join(labels)
+            done.append((joined, _text_for(joined)))
+        if len(valid) == len(pos):
+            return done
+        it = iter(done)
+        return [next(it) if p >= 1 else ("", "") for p in pos.tolist()]
+
 
 def compute_candle_descriptors(
     df: pd.DataFrame,
@@ -522,67 +620,26 @@ def compute_candle_descriptors(
     """
     if df.empty or len(df) < 2:
         return "", ""
+    return CandleFeatures(df, None, atr_period, percentile_window).describe([len(df) - 1])[0]
 
-    # 前日終値を取得
-    prev_close = df["Close"].shift(1)
 
-    # 特徴量計算
-    features_df = compute_candle_features(df, prev_close)
+def compute_candle_descriptors_batch(
+    df: pd.DataFrame,
+    scale: np.ndarray | None = None,
+    positions: Sequence[int] | np.ndarray | None = None,
+    atr_period: int = 14,
+    percentile_window: int = 252,
+) -> pd.DataFrame:
+    """複数日のラベルを一括計算する。index は対象日、列は candle_labels, price_text。
 
-    # ATR計算（当日のTRを含めた系列）
-    atr_raw = compute_atr(features_df, period=atr_period)
-    # 基準ATRを「前日まで」とする: 各日付で前日時点のATRを使用（窓・サイズの判定が明確になる）
-    atr = atr_raw.shift(1)
-
-    # percentile_rank計算（sr = 当日TR / 前日までのATR）
-    sr = features_df["TR"] / atr.replace(0, np.nan)
-    q_sr = compute_percentile_rank(sr, window=percentile_window)
-
-    # gap_atr計算（当日ギャップを前日までのATRで正規化）
-    gap_atr = abs(features_df["gap"]) / atr.replace(0, np.nan)
-
-    # 最新日の値を取得
-    latest_features = features_df.iloc[-1]
-    latest_atr = atr.iloc[-1] if len(atr) > 0 else np.nan
-    latest_q_sr = q_sr.iloc[-1] if len(q_sr) > 0 else np.nan
-    latest_gap_atr = gap_atr.iloc[-1] if len(gap_atr) > 0 else np.nan
-
-    # 前日終値を取得（最新日の前日終値）
-    latest_prev_close = None
-    if len(df) >= 2:
-        latest_prev_close = df["Close"].iloc[-2]
-
-    # ラベル計算（最新日のみ）
-    # indexを日付に揃える（atr/gap_atrとの.loc照合で異常ラベル判定が正しく動くため）
-    latest_df = pd.DataFrame([latest_features], index=[features_df.index[-1]])
-    latest_atr_series = pd.Series([latest_atr], index=[features_df.index[-1]])
-    latest_q_sr_series = pd.Series([latest_q_sr], index=[features_df.index[-1]])
-    latest_gap_atr_series = pd.Series([latest_gap_atr], index=[features_df.index[-1]])
-    labels = compute_candle_labels(
-        latest_df, latest_atr_series, latest_q_sr_series, latest_gap_atr_series, latest_prev_close
+    各日 t の結果は、df.iloc[:t+1] の価格を scale[t] 倍して
+    compute_candle_descriptors を呼んだ結果と一致する。
+    """
+    pos = np.arange(len(df)) if positions is None else np.asarray(positions, dtype=np.int64)
+    if len(df) == 0:
+        return pd.DataFrame({"candle_labels": [], "price_text": []}, index=df.index, dtype=object)
+    rows = CandleFeatures(df, scale, atr_period, percentile_window).describe(pos)
+    return pd.DataFrame(
+        {"candle_labels": [r[0] for r in rows], "price_text": [r[1] for r in rows]},
+        index=df.index[pos],
     )
-
-    # 窓ラベルの判定（前日データが必要なため、ここで判定）
-    if len(df) >= 2:
-        # 前日と当日のデータを取得
-        prev_row = df.iloc[-2]  # 前日
-        today_row = df.iloc[-1]  # 当日
-        
-        prev_high = prev_row["High"]
-        prev_low = prev_row["Low"]
-        today_high = today_row["High"]
-        today_low = today_row["Low"]
-        
-        # 酒田・チャート用語: 当日レンジが前日より上に完全に離れたら上窓（GAP_UP）
-        if prev_high < today_low:
-            if "GAP_UP" not in labels.split(","):
-                labels = labels + ",GAP_UP" if labels else "GAP_UP"
-        # 当日レンジが前日より下に完全に離れたら下窓（GAP_DOWN）
-        elif prev_low > today_high:
-            if "GAP_DOWN" not in labels.split(","):
-                labels = labels + ",GAP_DOWN" if labels else "GAP_DOWN"
-
-    # price_text生成
-    price_text = compute_price_text(latest_df, labels, latest_q_sr)
-
-    return labels, price_text

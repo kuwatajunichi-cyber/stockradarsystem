@@ -4,9 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "sync": "node scripts/sync-production.mjs",
-    "dev": "npm run sync && vite --host 127.0.0.1",
-    "build": "npm run sync && vite build",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
     "preview": "vite preview --host 127.0.0.1"
   },
   "dependencies": {

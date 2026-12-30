@@ -12,6 +12,8 @@ from stockradar.governance.p1_hardening_honesty import (
     validate_p1_status_document,
 )
 
+pytestmark = pytest.mark.unit
+
 _REPO = Path(__file__).resolve().parents[1]
 _P1_STATUS = _REPO / "docs" / "operations" / "issue93_p1_hardening_status.yaml"
 _ROADMAP = _REPO / "docs" / "operations" / "issue_93_roadmap.md"

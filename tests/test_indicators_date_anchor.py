@@ -7,6 +7,8 @@ import pytest
 
 from stockradar.indicators.rs import compute_rs
 
+pytestmark = pytest.mark.unit
+
 
 def test_compute_rs_uses_date_anchor_not_row_shift() -> None:
     stock_idx = pd.to_datetime(["2026-01-01", "2026-01-02", "2026-01-06", "2026-01-07"])

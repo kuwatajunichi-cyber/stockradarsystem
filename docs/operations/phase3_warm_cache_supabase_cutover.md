@@ -1,5 +1,7 @@
 # Phase 3 warm cache + Supabase cutover runbook
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 Issue #93 Phase 3: R2 `cache/` + Supabase `cache_index` / `cache_pointers` + `artifact_index`.
 
 Related contract: [github_state_to_r2_supabase_mapping.md](../contracts/github_state_to_r2_supabase_mapping.md)

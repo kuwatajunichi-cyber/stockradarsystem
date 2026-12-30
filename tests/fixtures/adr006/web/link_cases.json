@@ -1,0 +1,43 @@
+{
+  "accept": [
+    "https://kabutan.jp/stock/?code=7203",
+    "https://www.kabutan.jp/news/marketnews/?b=n202612290001",
+    "https://www.release.tdnet.info/inbs/140120261229000001.pdf",
+    "https://minkabu.jp/stock/7203",
+    "https://finance.yahoo.co.jp/quote/7203.T",
+    "https://www.buffett-code.com/company/7203",
+    "HTTPS://KABUTAN.JP/stock/",
+    "https://kabutan.jp"
+  ],
+  "reject": [
+    "",
+    "javascript:alert(1)",
+    "JaVaScRiPt:alert(1)",
+    "data:text/html,<script>alert(1)</script>",
+    "vbscript:msgbox(1)",
+    "file:///etc/passwd",
+    "http://kabutan.jp/stock/",
+    "//kabutan.jp/stock/",
+    "/stock/?code=7203",
+    "https:kabutan.jp/stock/",
+    "https:/kabutan.jp/stock/",
+    "https://kabutan.jp.evil.example/",
+    "https://evilkabutan.jp/",
+    "https://sub.kabutan.jp/",
+    "https://evil.example/kabutan.jp",
+    "https://evil.example/?u=https://kabutan.jp/",
+    "https://kabutan.jp:8443/",
+    "https://kabutan.jp:443/",
+    "https://kabutan.jp./",
+    "https://user\u0040kabutan.jp/",
+    "https://kabutan.jp\u0040evil.example/",
+    "https://\u0040kabutan.jp/",
+    "https://evil.example\\\u0040kabutan.jp/",
+    "https://kabutan.jp\\evil.example/",
+    "https://kabutan.jp/a b",
+    "https://kabu\ttan.jp/",
+    "https://kabutan%2ejp/",
+    "https://constructor/",
+    "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx"
+  ]
+}

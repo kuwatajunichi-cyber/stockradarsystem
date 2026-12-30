@@ -1,0 +1,51 @@
+# ミラー配布の設定（ADR-006 K4）。日次と月次で共通。契約: docs/contracts/adr006_ops.md
+version: 1
+
+# enabled: true の配布先に資格情報が無ければ、その配布先の失敗として扱う。
+targets:
+  r2: {enabled: true}
+  dropbox: {enabled: true}
+  drive: {enabled: true}
+
+# 論理パス。Dropbox と R2 では 0011_work を 011_work として保存する（従来どおり）。
+paths:
+  work: 0011_work
+  paid: 0012_paid
+  physical:
+    0011_work: 011_work
+    0012_paid: 0012_paid
+
+# 正本の kind ごとの配布ファイル名。{date}=YYYY-MM-DD、{yyyymmdd}=YYYYMMDD。
+# 正本の meta.filename があればそれを優先する。
+kinds:
+  published_csv:
+    filename: "indicators_event_enriched_{yyyymmdd}.csv"
+  published_xlsx:
+    filename: "{date}_Daily.xlsx"
+  monthly:
+    # ここに挙げたファイルだけを配布する。
+    files:
+      - equity_domestic_core_with_name.csv
+      - equity_domestic_ipo_with_name.csv
+      - equity_domestic_illiquid_with_name.csv
+
+retention:
+  # 当月 + この月数を残す。
+  months: 3
+  # 1 回の削除で対象にできる月フォルダ数（配布先ごと）。超えたら何も消さずに失敗する。
+  max_months_per_run: 6
+
+resend:
+  max_objects: 50
+
+dropbox:
+  # アプリフォルダ内の基準パス。空ならルート。環境変数 DROPBOX_BASE_FOLDER があればそちらを使う。
+  base_folder: ""
+  retries: 8
+  backoff_seconds: 1
+  backoff_cap_seconds: 30
+
+drive:
+  retries: 3
+  backoff_seconds: 5
+  backoff_cap_seconds: 30

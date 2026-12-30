@@ -8,6 +8,8 @@ import pytest
 
 from stockradar.universe.jpx_primary import assign_universe_primary
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.mark.parametrize(
     "market_product_raw,expected",

@@ -1,0 +1,168 @@
+# 実行予定表（ADR-006 K4）。起動・再実行・監視の唯一の定義。
+# 変更したら `python -m stockradar.ops.schedule generate` を実行し、Worker を再配備して
+# `python -m stockradar.ops.healthchecks sync --apply` で監視設定を揃える。
+# 契約: docs/contracts/adr006_ops.md
+version: 1
+
+repository: kuwatajunichi-cyber/stockradarsystem
+ref: main
+
+# 自動起動と未実行検知の対象になる最初の対象日。切替日に合わせる。
+enabled_from: "2027-01-01"
+
+# Worker に埋め込むカレンダーの開始日（enabled_from より前にする）。
+calendar_from: "2026-12-01"
+
+# 未実行検知で遡る日数。
+lookback_days: 40
+
+dispatch:
+  tick_minutes: 5
+  # 予定時刻からこの時間は毎 tick 確認し、それ以外は idle_check_minutes ごとに確認する。
+  idle_check_minutes: 15
+  # 予定時刻からこの時間未満は mode=normal、以後は mode=recover で起動する。
+  normal_window_hours: 24
+  # 期限直前に起動した実行が確保できる猶予。
+  claim_grace_minutes: 60
+  # 確保の有効期間 = timeout_minutes + この値。
+  lease_margin_minutes: 30
+  # 1 tick で使う外部リクエストの上限（無料枠 50）。
+  max_subrequests: 40
+  http_retries: 3
+  http_backoff_ms: 1000
+  http_timeout_ms: 15000
+  # 予備 PAT の期限がこの日数を切ったら警告する。
+  token_expiry_warn_days: 14
+
+retry:
+  delay_minutes: 30
+  max_retries: 1
+  # ジョブ開始前の取消だけが続くときに再起動する上限。
+  max_cancel_restarts: 3
+  ex_rights:
+    delay_minutes: 180
+    # 2 回目は対象日の翌朝（JST）。
+    morning_jst: "08:00"
+
+manual_recover:
+  # 当月 + この月数まで。
+  months: 3
+
+fallback:
+  workflow: fallback_dispatch.yml
+  cron: "20 1,13 * * *"
+  # Worker と競合しないよう、予定時刻からこの時間が過ぎた枠だけを扱う。
+  min_delay_minutes: 30
+  # 1 枠あたりの試行上限。超えた枠は飛ばして次へ進む。
+  max_attempts: 4
+  monitor_grace_minutes: 1440
+
+jobs:
+  monthly:
+    title: 月次ユニバース選定
+    workflow: monthly.yml
+    cron: "0 2 1 * *"
+    enabled: true
+    trading_days: false
+    deadline: {sessions: 2}
+    timeout_minutes: 150
+    grace_minutes: 240
+    active_window_minutes: 420
+    concurrency_group: stockradar-monthly
+    depends_on: []
+    monitor: {name: stockradar-monthly}
+
+  patch:
+    title: 日次ユニバース更新
+    workflow: daily_universe_patch.yml
+    cron: "0 3 * * *"
+    enabled: true
+    trading_days: true
+    deadline: {sessions: 2}
+    timeout_minutes: 20
+    grace_minutes: 60
+    active_window_minutes: 240
+    concurrency_group: stockradar-patch
+    depends_on:
+      - {job: monthly, wait_minutes: 180}
+    monitor:
+      name: stockradar-patch-daily
+      url_env: HEALTHCHECKS_PATCH_PING_URL
+
+  daily:
+    title: 日次指標
+    workflow: daily.yml
+    cron: "45 6 * * *"
+    enabled: true
+    trading_days: true
+    ex_rights_retry: true
+    deadline: {sessions: 2}
+    timeout_minutes: 120
+    grace_minutes: 180
+    active_window_minutes: 360
+    concurrency_group: stockradar-daily
+    depends_on:
+      - {job: patch, wait_minutes: 60}
+    monitor:
+      name: stockradar-daily-indicators
+      url_env: HEALTHCHECKS_DAILY_PING_URL
+
+  maintenance:
+    title: 日次保守
+    workflow: maintenance.yml
+    cron: "30 17 * * *"
+    enabled: true
+    trading_days: false
+    # 次の枠が同じ処理をやり直すので、次の枠の開始までとする。
+    deadline: {hours: 24}
+    timeout_minutes: 90
+    grace_minutes: 150
+    active_window_minutes: 240
+    concurrency_group: stockradar-maintenance
+    depends_on: []
+    monitor: {name: stockradar-maintenance}
+    # 予定枠から起動したときの削除処理（apply / dry_run）。X16。
+    cleanup_mode: apply
+
+monitoring:
+  tag: stockradar
+  ping_base: https://hc-ping.com
+  api_base: https://healthchecks.io/api/v3
+  max_checks: 20
+  scheduler: {name: stockradar-scheduler, period_minutes: 15, grace_minutes: 30}
+  recovery: {name: stockradar-recovery, period_days: 365, grace_minutes: 240}
+  fallback: {name: stockradar-fallback}
+  degraded: {period_days: 365, grace_minutes: 60}
+
+maintenance:
+  stale_run_minutes: 60
+  calendar_warn_days: 180
+  stale_issue_days: 90
+  # 月 1 回の確認を行う日（保守枠の対象日）。
+  monthly_check_day: 5
+  # 週 1 回の確認を行う曜日（0=月）。
+  weekly_check_weekday: 0
+  # 月 1 回、読取だけで確認する手動 workflow。
+  readonly_checks: [regenerate.yml, derived_backfill.yml]
+
+# workflow の許可リスト（python -m stockradar.ops.policy check が検査する）。
+workflow_policy:
+  scheduled: [fallback_dispatch.yml]
+  write_permissions:
+    fallback_dispatch.yml: [actions]
+  retired:
+    - cleanup_artifacts.yml
+    - cleanup_releases.yml
+    - cleanup_drive_paid.yml
+    - cleanup_drive_work.yml
+    - cleanup_dropbox.yml
+    - cleanup_r2.yml
+    - cron_dispatch_watchdog.yml
+    - reconcile_stale_runs.yml
+    - gdrive_smoketest_A.yml
+    - gdrive_smoketest_B.yml
+    - render_sheet.yml
+    - supabase_smoketest.yml
+    - supabase_orphan_sweep.yml
+    - monthly_new_core_backfill.yml
+    - monthly_new_core_backfill_dispatch.yml

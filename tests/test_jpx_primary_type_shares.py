@@ -9,12 +9,16 @@ from pathlib import Path
 
 import pandas as pd
 
+import pytest
+
 from stockradar.universe.jpx_primary import (
     InMemoryCategoryCache,
     _has_five_or_more_digits,
     _normalize_code,
     build_universe_from_jpx,
 )
+
+pytestmark = pytest.mark.unit
 
 # モック: 通常銘柄(4桁) + 種類株(5桁) のサンプル
 MOCK_DATA = pd.DataFrame({

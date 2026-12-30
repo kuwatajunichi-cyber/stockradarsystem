@@ -8,10 +8,27 @@
     "enabled": true,
     "traces": { "enabled": true }
   },
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+  "secrets": {
+    "required": [
+      "SUPABASE_SECRET_KEY",
+      "SUPABASE_PUBLISHABLE_KEY",
+      "R2_READONLY_ACCESS_KEY_ID",
+      "R2_READONLY_SECRET_ACCESS_KEY",
+      "R2_BUCKET"
+    ]
+  },
+  "ratelimits": [
+    { "name": "MINT_RATE_LIMITER", "namespace_id": "4501", "simple": { "limit": 30, "period": 60 } },
+    { "name": "API_RATE_LIMITER", "namespace_id": "4502", "simple": { "limit": 240, "period": 60 } }
+  ],
   "vars": {
     "SUPABASE_URL": "https://wocvepixlzqupasoipbk.supabase.co",
     "STATIC_ORIGIN": "https://web-ui-static.stockradarsystem.workers.dev",
     "R2_PUBLIC_BUCKET": "false",
-    "R2_ACCOUNT_ID": "9bc0de3743f8ddac0056746233b77513"
+    "R2_ACCOUNT_ID": "9bc0de3743f8ddac0056746233b77513",
+    "WEB_R2_PREFIX": "stock-radar-system",
+    "MIN_CLIENT_PROTOCOL": "2",
+    "MINT_DAILY_LIMIT": "500"
   }
 }

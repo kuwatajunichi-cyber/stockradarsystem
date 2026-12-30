@@ -1,5 +1,7 @@
 # Phase 4.5 cutover runbook
 
+> **旧手順。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後の運用は [adr006_runbook.md](adr006_runbook.md) に従う。
+
 正本: [issue_93_roadmap.md](issue_93_roadmap.md)  
 **ゲート証拠 SSOT:** [phase4_5_gate_status.yaml](phase4_5_gate_status.yaml)
 

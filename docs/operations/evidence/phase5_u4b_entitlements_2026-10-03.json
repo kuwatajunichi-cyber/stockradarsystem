@@ -4,12 +4,11 @@
   "schema_migrations_version": "20261002154055",
   "schema_migrations_name": "021_entitlements_preferences",
   "invite": {
-    "email": "kuwata.junichi@gmail.com",
     "http_status": 422,
     "error_code": "email_exists",
     "already_registered": true
   },
-  "operator_uid": "30573d89-2821-41ce-9fad-a1cc69e81296",
+  "operator_registered": true,
   "entitlement": {"role": "operator", "status": "proven"},
   "preferences_row": true,
   "p0": {

@@ -7,22 +7,14 @@ import test from "node:test";
 import { FakeAudit, FakeResolver, mintGet } from "../src/mint.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const goldenPath = path.resolve(here, "../../../tests/fixtures/web_ui_bff/mint_golden.json");
+const goldenPath = path.resolve(here, "../../../tests/fixtures/adr006/web/mint_golden.json");
 const golden = JSON.parse(fs.readFileSync(goldenPath, "utf8"));
 const NOW = new Date(golden.now);
 const BODY = Buffer.from(golden.body_hex, "hex");
 const SHA = createHash("sha256").update(BODY).digest("hex");
 
-function refFrom(spec) {
-  return {
-    object_key: spec.object_key,
-    source_table: spec.source_table,
-    source_id: spec.source_id,
-    status: spec.status,
-    sha256: SHA,
-    size_bytes: BODY.length,
-  };
-}
+// fixture は BFF が要求する物理キーと座標を持つ。
+const refFrom = (spec) => ({ ...spec, sha256: SHA, size_bytes: BODY.length });
 
 function makeR2(keys, headOverride) {
   const set = new Set(keys);

@@ -1,0 +1,63 @@
+# 対象銘柄の選定（月次）と上場廃止の除外（日次）の設定。契約: docs/contracts/adr006_selection.md
+
+selection:
+  # 足の本数がこれ未満なら ipo
+  min_history_bars: 252
+  # 価格取得時に要求する本数（min_history_bars 以上）
+  fetch_min_bars: 300
+  # 売買代金の中央値を取る直近の本数
+  turnover_window: 60
+  # 編入基準（円、以上）と継続基準（円、以上）
+  enter_turnover_yen: 20000000
+  exit_turnover_yen: 16000000
+  # 取得失敗時に前回の所属を維持する最大月数
+  max_carry_months: 2
+  # 失敗した銘柄だけを取り直す回数。失敗率が retry_max_ratio を超える場合は取り直さない。
+  # 既定の 0 は、価格取得側（config/price_store.yaml）が再試行を持つため
+  fetch_retries: 0
+  retry_max_ratio: 0.10
+
+gates:
+  # いずれも「超えたら」停止
+  max_fetch_failure_ratio: 0.005
+  max_net_change_ratio: 0.08
+  max_gross_churn_ratio: 0.12
+  # 前回から続く取得失敗を上限判定から外せる最大割合。超えた分は失敗に数える
+  max_persistent_exempt_ratio: 0.005
+  # 提供元に履歴がない新規・ipo 銘柄を許容する最大割合。超えた分は失敗に数える
+  max_no_data_ratio: 0.01
+
+listing:
+  page_url: "https://www.jpx.co.jp/markets/statistics-equities/misc/01.html"
+  # 銘柄一覧の基準日が対象月の何か月前まで許容されるか
+  max_age_months: 2
+  # JPX が前月末の一覧を掲載する営業日（基準日の記録がない旧月次の推定に使う）
+  publish_session: 3
+
+http:
+  allowed_hosts: ["www.jpx.co.jp"]
+  timeout_sec: 30
+  retries: 2
+  backoff_sec: 2
+
+delisted:
+  page_url: "https://www.jpx.co.jp/listing/stocks/delisted/index.html"
+  # 代替一覧の古さがこれを超えたら delisted_unavailable
+  max_stale_sessions: 5
+  # 除外が Core（月次では対象全体）のこの割合を超えたら誤解析とみなす
+  max_removal_ratio: 0.02
+  # 先頭ページが前年のままでも許容する、年明けからの日数
+  rollover_grace_days: 31
+  # 掲載が正当に取り消された過去行（"コード@YYYY-MM-DD"）。消失検査の対象外にする
+  acknowledged_removals: []
+
+freshness:
+  # 当月の月次がないとき degraded で続行できる営業日数
+  grace_sessions: 5
+  # 期限付きの明示解除。例:
+  # override:
+  #   start: "2027-02-08"
+  #   end: "2027-02-19"
+  #   reason: "理由"
+  # 期間は最長 10 営業日。
+  override: null

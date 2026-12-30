@@ -1,5 +1,7 @@
 ﻿# daily.yml Cloudflare Cron dispatch contract (Phase 1)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_ops.md](adr006_ops.md) に置き換えた。
+
 Issue #93 Phase 1: daily.yml scheduled runs move from GitHub Actions schedule
 to Cloudflare Cron Trigger -> Worker -> GitHub workflow_dispatch.
 

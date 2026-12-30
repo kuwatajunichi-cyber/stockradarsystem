@@ -1,5 +1,7 @@
 # Daily replay and monthly universe (contract)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。
+
 Japanese summary: README and workflow comments describe operator-facing behavior.
 
 ## Definitions

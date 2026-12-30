@@ -1,32 +1,31 @@
-# Cloudflare Cron -> GitHub Actions workflow_dispatch
-# Phase 1: daily.yml (45 6 * * * UTC)
-# Patch cutover: daily_universe_patch.yml (0 3 * * * UTC)
-# Phase 4c: monthly.yml (0 2 1 * * UTC)
+# 5 分ごとに予定枠を確認し、GitHub Actions を起動する。契約: docs/contracts/adr006_ops.md
+# 予定は src/schedule.generated.json（config/schedule.yaml から生成）。
 name = "github-cron-dispatcher"
 main = "src/index.js"
-compatibility_date = "2024-06-01"
+compatibility_date = "2026-12-01"
 workers_dev = false
+preview_urls = false
 
-# Persist invocation + console logs so silent Cron misses are distinguishable
-# from dispatch failures (8/26 incident: observability was null).
 [observability]
 enabled = true
 
 [observability.logs]
+enabled = true
 invocation_logs = true
 head_sampling_rate = 1
 
+# トレースは外部リクエストの URL を記録し、Healthchecks の ping key が残るため無効にする。
+[observability.traces]
+enabled = false
+
 [triggers]
-# MNC poller: day-1 UTC 02:00–05:45 only (after Monthly 11:00 JST; ~16 ticks/month max).
-crons = ["45 6 * * *", "0 3 * * *", "0 2 1 * *", "*/15 2-5 1 * *"]
+crons = ["*/5 * * * *"]
 
-# Non-secret config (override per environment via wrangler deploy / dashboard)
 [vars]
-GITHUB_OWNER = "kuwatajunichi-cyber"
-GITHUB_REPO = "stockradarsystem"
-GITHUB_REF = "main"
-MONTHLY_DISPATCH_ENABLED = "true"
-MNC_DISPATCH_ENABLED = "true"
+# "true" にすると判定だけ行い、起動しない。
+DISPATCH_DRY_RUN = "false"
 
-# Secret (set via: wrangler secret put GH_DISPATCH_TOKEN)
-# GH_DISPATCH_TOKEN = fine-grained PAT or GitHub App token with workflow dispatch permission
+# Secrets（wrangler secret put で設定）:
+#   GH_APP_ID, GH_APP_INSTALLATION_ID, GH_APP_PRIVATE_KEY  GitHub App
+#   GH_DISPATCH_TOKEN      App の 3 つがすべて未設定のときだけ使う予備 PAT
+#   HEALTHCHECKS_PING_KEY  監視（任意）

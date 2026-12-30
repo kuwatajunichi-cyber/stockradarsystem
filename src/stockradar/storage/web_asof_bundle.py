@@ -269,3 +269,39 @@ def sma75_cas_allowed(
     if not subset:
         return False
     return sma75_non_null_rate(subset) >= min_rate
+
+
+# ---- ADR-006 で追加した任意項目（旧バンドルには無い）
+CSV_SOURCE_ENRICHED = "enriched_csv"
+BUNDLE_FLOAT_DECIMALS = 6
+EVENT_STATUS_VALUES: tuple[str, ...] = ("not_target", "found", "none", "unavailable", "not_collected")
+OPTIONAL_TOP_KEYS: tuple[str, ...] = ("event_coverage", "market_context", "input")
+
+
+def validate_bundle_extensions(payload: Mapping[str, Any]) -> None:
+    """ADR-006 の追加項目と、全行のキー順の一致を検査する。"""
+    rows = payload.get("rows") or []
+    if rows:
+        keys = list(rows[0])
+        for row in rows:
+            if list(row) != keys:
+                raise WebAsofBundleError(f"row {row.get('code')}: key order differs")
+            if "event_status" in row and row["event_status"] not in EVENT_STATUS_VALUES:
+                raise WebAsofBundleError(f"row {row.get('code')}: invalid event_status")
+    cov = payload.get("event_coverage")
+    if cov is not None and not (isinstance(cov, Mapping) and isinstance(cov.get("sources"), Mapping)):
+        raise WebAsofBundleError("event_coverage.sources must be an object")
+    ctx = payload.get("market_context")
+    if ctx is not None and not (
+        isinstance(ctx, Mapping)
+        and ctx.get("ratio") is not None
+        and _is_null_or_number(ctx.get("ratio"))
+        and isinstance(ctx.get("surge"), bool)
+        and (ctx.get("note") is None or isinstance(ctx.get("note"), str))
+    ):
+        raise WebAsofBundleError("market_context must have ratio, surge, note")
+    src = payload.get("input")
+    if src is not None and not (
+        isinstance(src, Mapping) and isinstance(src.get("id"), str) and isinstance(src.get("sha256"), str)
+    ):
+        raise WebAsofBundleError("input must have id and sha256")

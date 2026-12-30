@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "hosts": {
+    "kabutan.jp": {"mode": "embed", "sandbox": false},
+    "www.kabutan.jp": {"mode": "embed", "sandbox": false},
+    "www.release.tdnet.info": {"mode": "new_tab"},
+    "minkabu.jp": {"mode": "new_tab"},
+    "finance.yahoo.co.jp": {"mode": "new_tab"},
+    "www.buffett-code.com": {"mode": "new_tab"}
+  }
+}

@@ -1,0 +1,168 @@
+# 過去分の再生成、単日の訂正、バンドルの復元、旧構成からの移行。
+# 既定は試行。apply を有効にしたときだけ書き込む。契約: docs/contracts/adr006_pipeline.md
+name: Regenerate
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "操作"
+        required: false
+        type: choice
+        options: ["regenerate", "correct", "restore", "migrate-import", "migrate-build", "migrate-rebuild", "migrate-complete"]
+        default: regenerate
+      start:
+        description: "regenerate: 開始日"
+        required: false
+        type: string
+        default: ""
+      end:
+        description: "regenerate: 終了日"
+        required: false
+        type: string
+        default: ""
+      limit:
+        description: "regenerate: 日数（最大 10）"
+        required: false
+        type: string
+        default: ""
+      date:
+        description: "correct: 対象日"
+        required: false
+        type: string
+        default: ""
+      expected:
+        description: "correct: 現行入力の sha256 / restore: 現行バンドルの digest / migrate-rebuild: 現行価格ストアの sha256"
+        required: false
+        type: string
+        default: ""
+      generation:
+        description: "restore: 戻す世代 ID"
+        required: false
+        type: string
+        default: ""
+      approve_exclusions:
+        description: "correct: 許す価格除外の件数"
+        required: false
+        type: string
+        default: ""
+      keep_prices:
+        description: "correct: 価格を取り直さない"
+        required: false
+        type: boolean
+        default: false
+      apply:
+        description: "実際に書き込む"
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stockradar-daily
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+        id: setup
+      - name: Download releases
+        if: inputs.action == 'migrate-import'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/releases"
+          gh release list -R "$GITHUB_REPOSITORY" -L 1000 --json tagName -q '.[].tagName' > "$RUNNER_TEMP/tags"
+          while read -r tag; do
+            mkdir -p "$RUNNER_TEMP/releases/$tag"
+            n=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets -q '.assets | length')
+            if [ "$n" -gt 0 ]; then
+              gh release download "$tag" -R "$GITHUB_REPOSITORY" -D "$RUNNER_TEMP/releases/$tag"
+            fi
+          done < "$RUNNER_TEMP/tags"
+          echo "RELEASES=$RUNNER_TEMP/releases" >> "$GITHUB_ENV"
+      - name: Run
+        id: run
+        timeout-minutes: 110
+        env:
+          START: ${{ inputs.start }}
+          END: ${{ inputs.end }}
+          LIMIT: ${{ inputs.limit }}
+          DATE: ${{ inputs.date }}
+          EXPECTED: ${{ inputs.expected }}
+          GENERATION: ${{ inputs.generation }}
+          APPROVE_EXCLUSIONS: ${{ inputs.approve_exclusions }}
+          KEEP_PRICES: ${{ inputs.keep_prices }}
+          APPLY: ${{ inputs.apply }}
+          ACTION: ${{ inputs.action }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+          DROPBOX_APP_KEY: ${{ secrets.DROPBOX_APP_KEY }}
+          DROPBOX_APP_SECRET: ${{ secrets.DROPBOX_APP_SECRET }}
+          DROPBOX_REFRESH_TOKEN: ${{ secrets.DROPBOX_REFRESH_TOKEN }}
+          DROPBOX_BASE_FOLDER: ${{ secrets.DROPBOX_BASE_FOLDER }}
+          GDRIVE_OAUTH_CLIENT_ID: ${{ secrets.GDRIVE_OAUTH_CLIENT_ID }}
+          GDRIVE_OAUTH_CLIENT_SECRET: ${{ secrets.GDRIVE_OAUTH_CLIENT_SECRET }}
+          GDRIVE_OAUTH_REFRESH_TOKEN: ${{ secrets.GDRIVE_OAUTH_REFRESH_TOKEN }}
+          GDRIVE_FOLDER_ID_WORK: ${{ secrets.GDRIVE_FOLDER_ID_WORK }}
+          GDRIVE_FOLDER_ID_PAID: ${{ secrets.GDRIVE_FOLDER_ID_PAID }}
+          EVENTS_DISABLED_SOURCES: ${{ vars.EVENTS_DISABLED_SOURCES }}
+          EVENTS_KABUTAN_ENDPOINT: ${{ vars.EVENTS_KABUTAN_ENDPOINT }}
+          EVENTS_KABUTAN_FEED_URL: ${{ secrets.EVENTS_KABUTAN_FEED_URL }}
+          EVENTS_KABUTAN_AUTH_HEADER_NAME: ${{ vars.EVENTS_KABUTAN_AUTH_HEADER_NAME }}
+          EVENTS_KABUTAN_AUTH_HEADER_VALUE: ${{ secrets.EVENTS_KABUTAN_AUTH_HEADER_VALUE }}
+          EVENTS_TDNET_ENDPOINT: ${{ vars.EVENTS_TDNET_ENDPOINT }}
+          EVENTS_TDNET_FEED_URL: ${{ secrets.EVENTS_TDNET_FEED_URL }}
+          EVENTS_TDNET_AUTH_HEADER_NAME: ${{ vars.EVENTS_TDNET_AUTH_HEADER_NAME }}
+          EVENTS_TDNET_AUTH_HEADER_VALUE: ${{ secrets.EVENTS_TDNET_AUTH_HEADER_VALUE }}
+        run: >-
+          exec python scripts/stockradar.py regenerate "$ACTION" --releases="${RELEASES:-}"
+          --start="$START"
+          --end="$END"
+          --limit="$LIMIT"
+          --date="$DATE"
+          --expected="$EXPECTED"
+          --generation="$GENERATION"
+          --approve-exclusions="$APPROVE_EXCLUSIONS"
+          --keep-prices="$KEEP_PRICES"
+          --apply="$APPLY"
+      # 本処理が閉じ損ねた実行だけを閉じる。閉じてあれば何もしない。
+      - name: Detect cancellation
+        if: cancelled()
+        run: echo "CANCELLED=true" >> "$GITHUB_ENV"
+      - name: Close unfinished run
+        id: close
+        if: (failure() || cancelled()) && steps.setup.outcome == 'success'
+        timeout-minutes: 4
+        env:
+          STEP: ${{ steps.run.outcome }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET: ${{ secrets.R2_BUCKET }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ENDPOINT_URL: ${{ secrets.R2_ENDPOINT_URL }}
+          R2_BASE_PREFIX: ${{ secrets.R2_BASE_PREFIX }}
+          STOCKRADAR_ENV: ${{ vars.STOCKRADAR_ENV }}
+        run: >-
+          python scripts/stockradar.py close regenerate
+          --step="$STEP"
+          --step-minutes=110
+          --cancelled="${CANCELLED:-false}"

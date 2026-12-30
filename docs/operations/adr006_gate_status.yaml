@@ -1,0 +1,70 @@
+# ADR-006 の進み具合の正本。tests/adr006/test_gate_status.py が検査する。
+# pr_gates.status: local_only | merged_and_verified
+# live_gates.*.status: open | closed（閉じるには全項目の evidence_url が必要）
+# overall_status: in_progress | closed
+schema_version: 1
+adr: '006'
+last_updated_utc: '2026-12-30T11:40:00Z'
+overall_status: in_progress
+owner: repo-maintainers
+implementation_snapshot:
+  branch: fix/root-cause-remediation
+  base_commit: b2a4af3
+  note: ローカル実装のみ。未マージ、CI 未実行、本番未適用。
+roadmap_phrase: 実装済み（未マージ・live gate 未達）
+pr_gates:
+  pr-006-rebuild:
+    description: ADR-006 の全対策（K1〜K8）を一括で入れる
+    status: local_only
+    merge_commit: null
+    merge_ci_run_url: null
+    pytest_ci_pass_on_merge: null
+live_gates:
+  live_gate_006_cutover:
+    description: 切替手順 第 1〜6 節
+    status: open
+    closed_at_utc: null
+    items:
+      secrets_registered: {evidence_url: null}
+      healthchecks_synced: {evidence_url: null}
+      drive_legacy_folder_removed: {evidence_url: null}
+      signup_disabled: {evidence_url: null}
+      bff_readonly_r2_token: {evidence_url: null}
+      migrations_applied: {evidence_url: null}
+      web_deployed: {evidence_url: null}
+      web_rollback_drill: {evidence_url: null}
+      migration_completed: {evidence_url: null}
+      old_caches_cleaned: {evidence_url: null}
+      cancellation_drill: {evidence_url: null}
+      dispatcher_github_app: {evidence_url: null}
+      first_monthly: {evidence_url: null}
+      first_patch: {evidence_url: null}
+      first_daily: {evidence_url: null}
+      first_maintenance: {evidence_url: null}
+  live_gate_006_regeneration:
+    description: 切替手順 第 7 節
+    status: open
+    closed_at_utc: null
+    items:
+      all_days_regenerated: {evidence_url: null}
+      mirrors_replaced: {evidence_url: null}
+  live_gate_006_retirement:
+    description: 切替手順 第 8〜9 節
+    status: open
+    closed_at_utc: null
+    items:
+      releases_pruned: {evidence_url: null}
+      unindexed_series_cleaned: {evidence_url: null}
+      legacy_data_cleaned: {evidence_url: null}
+      legacy_retired: {evidence_url: null}
+      audit_clean: {evidence_url: null}
+      retired_secrets_removed: {evidence_url: null}
+      issues_updated: {evidence_url: null}
+known_open_risks:
+  - id: kabutan_blocked
+    note: 株探の遮断の解消には、提供元による呼び出し元の許可か公式フィードが必要。
+correction_log:
+- at_utc: '2026-12-30T10:00:00Z'
+  reason: ADR-006 を採用し、ローカル実装を記録した。pr gate は local_only、live gate はすべて open。
+- at_utc: '2026-12-30T11:40:00Z'
+  reason: 取消の訓練（cancellation_drill）を live_gate_006_cutover に追加した。未実施。

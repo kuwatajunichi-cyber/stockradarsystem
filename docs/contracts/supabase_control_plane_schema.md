@@ -1,5 +1,7 @@
 # Supabase control plane schema (Phase 3 + Phase 4 + Phase 4.5; Track B pointer only)
 
+> [ADR-006](../adr/adr-006-pipeline-rebuild.md) 以後、[adr006_storage.md](adr006_storage.md) と食い違う部分はそちらを優先する。
+
 ## Purpose
 
 Control plane tables reference R2 blob keys. **No blob bodies in Supabase** (ADR-003).

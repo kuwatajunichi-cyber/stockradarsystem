@@ -1,5 +1,7 @@
 ﻿# Determinism and Idempotency Contract
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。
+
 ## 目的
 
 同一条件での再実行や並列度変更による成果物差異を防ぐ。

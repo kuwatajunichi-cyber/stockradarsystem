@@ -1,5 +1,7 @@
 # Daily publish manifest schema (Phase 0 draft)
 
+> **旧契約。** [ADR-006](../adr/adr-006-pipeline-rebuild.md) により [adr006_pipeline.md](adr006_pipeline.md) に置き換えた。
+
 ## Purpose
 
 Define the manifest contract when placing daily CSV/XLSX in R2 `published/`.

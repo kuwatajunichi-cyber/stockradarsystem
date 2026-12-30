@@ -1,5 +1,7 @@
 # ADR-003: R2 = blob plane / Supabase = control and query-metadata plane
 
+> 実体を R2、台帳を Supabase に置く役割分担は継続する。個々の保存物と寿命は [ADR-006](adr-006-pipeline-rebuild.md) と [adr006_storage.md](../contracts/adr006_storage.md) が定める。
+
 ## Status
 
 Accepted (Phase 0, Issue #93). Phase 4.5 境界を 2026-07-22 に明確化。
