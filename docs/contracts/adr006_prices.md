@@ -61,6 +61,7 @@
 - 日足は取引終了の 15 分後（`ingest.settle_minutes`、現在は 15:45 JST）に確定したとみなす。判定は `core.calendar.settled_session` の 1 か所。
 - 取得を伴う 4 つの API は、タイムゾーン付きの `now` を必須とする。呼び出し側は処理の開始時に 1 回だけ決めた値を渡す。
 - 取得と解析は `ingest.fetch_parsed` だけが行う。後の分割を戻した後で、上限日より後の足、イベント、不正値を捨て、件数を `unsettled_dropped` に記録する。迂回する呼び出しはテストで禁止する。
+- 分割比が 0.001 未満（`ingest.min_split_ratio`）の株式併合を含む個別銘柄の応答は、上限日より後の併合も含めて判定し、全体を採らない（`extreme_split`）。上場廃止に伴う極端な併合は、提供元が過去の足へ反映したかどうかが定まらず、未調整値へ戻すと価格の精度と配当が失われるため。採らなかった応答は空応答と同じに扱い、理由を `extreme_split:<日付>:<比>` として残す。既存の銘柄は保存済みの足を使う。
 
 ### 結果と冪等性
 
@@ -170,7 +171,7 @@
 ## 10. 初回構築と旧データ
 
 - 未処理の過去異常が 1 件でもあれば `price_store_unreviewed`。一覧は `report.unreviewed`。
-- 旧キャッシュのある銘柄が、2 回の再試行後も取得エラー、空応答、5 本を超える欠けのいずれかなら、次のように扱う。
+- 旧キャッシュのある銘柄が、2 回の再試行後も取得エラー、空応答、`extreme_split`、5 本を超える欠けのいずれかなら、次のように扱う。`extreme_split` で採らなかった銘柄は、旧キャッシュの有無にかかわらず `report.rejected_responses` に残す。
   - `delisted`（銘柄 → 廃止日）にあり、廃止日が観測日以前の銘柄は `legacy_adjusted` で取り込み、廃止日と `delisted_source` を記録する。古い世代は重なる 20 本の価格比・出来高比のばらつきが 0.1% 以内なら継ぎ足す。
   - それ以外（廃止予定を含む）は 1 件でも `price_build_incomplete` で失敗し、何も作らない。一覧は `report.incomplete`。`accept_short_history` か `defer_build` があれば従い、`report.build_decisions` に残す。
 - 旧キャッシュのない銘柄の取得失敗は従来どおり除外し、日次の新規取込に任せる。
@@ -180,7 +181,7 @@
 
 ## 11. 月次選定用の取得
 
-`UniverseFetch(status, series, detail)`。不正な `now` と未確定の `asof` は `PipelineError("invalid_request")`。取得失敗は `error`。提供元に履歴がない銘柄は `ok` で空の系列と `detail="no_data"`。異常は `detail` に `anomaly:<日付>:<分類>` として記す。短い取得窓の先頭から埋め草が続く銘柄は、ストアの開始日から取り直して判定をそろえる。
+`UniverseFetch(status, series, detail)`。不正な `now` と未確定の `asof` は `PipelineError("invalid_request")`。取得失敗は `error`。提供元に履歴がない銘柄は `ok` で空の系列と `detail="no_data"`。`extreme_split` で採らなかった銘柄も同じ扱いで、`detail="extreme_split"`。異常は `detail` に `anomaly:<日付>:<分類>` として記す。短い取得窓の先頭から埋め草が続く銘柄は、ストアの開始日から取り直して判定をそろえる。
 
 ## 12. 提供元
 

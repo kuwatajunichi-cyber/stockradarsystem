@@ -11,9 +11,11 @@ import numpy as np
 from stockradar.prices import gate
 from stockradar.prices.adjust import Parsed, parse_frame
 from stockradar.prices.config import from_day, is_session_day, iso
-from stockradar.prices.model import Action, Mismatch, SeriesData, close_enough, make_series, revise
+from stockradar.prices.model import SPLIT, Action, Mismatch, SeriesData, close_enough, make_series, revise
 from stockradar.prices.overrides import Overrides
-from stockradar.prices.provider import OK, FetchResult, Provider, safe_fetch
+from stockradar.prices.provider import EMPTY, OK, FetchResult, Provider, safe_fetch
+
+EXTREME_SPLIT = "extreme_split"
 
 
 @dataclass
@@ -23,18 +25,35 @@ class Fetched:
     parsed: Parsed | None = None
     error: str = ""
     unsettled: int = 0   # 上限日より後なので捨てた足とイベントの数
+    rejected: str = ""   # 応答全体を採らなかった理由。このとき result は empty
+
+
+def extreme_split(p: Parsed, cfg: dict) -> str:
+    """極端な株式併合があれば説明を返す。提供元が併合を過去の足へ反映したかが定まらず、
+    未調整値へ戻すと価格の精度と配当が失われる。"""
+    lo = cfg["ingest"]["min_split_ratio"]
+    for (d, kind), v in sorted(p.actions.items()):
+        if kind == SPLIT and v < lo:
+            return f"{EXTREME_SPLIT}:{iso(d)}:{v:g}"
+    return ""
 
 
 def fetch_parsed(provider: Provider, symbols: list[str], start: int, limit: int, cfg: dict, *,
                  index_mode: bool = False) -> dict[str, Fetched]:
-    """提供元から取り込む唯一の入口。取得は現在まで行い、上限日より後は解析後に捨てる。"""
+    """提供元から取り込む唯一の入口。取得は現在まで行い、上限日より後は解析後に捨てる。
+    極端な株式併合を含む応答は、上限日より後の併合も含めて判定し、空応答として扱う。"""
     out: dict[str, Fetched] = {}
     for sym, r in safe_fetch(provider, symbols, from_day(start)).items():
         f = out[sym] = Fetched(r)
         if r.status != OK:
             continue
         try:
-            f.parsed, f.unsettled = parse_result(r, cfg, limit, index_mode=index_mode)
+            whole = parse_frame(r.frame, cfg["gate"]["ohlc_tolerance"], index_mode=index_mode)
+            why = "" if index_mode else extreme_split(whole, cfg)
+            if why:
+                out[sym] = Fetched(FetchResult(EMPTY, None, why, r.attempts), rejected=EXTREME_SPLIT)
+                continue
+            f.parsed, f.unsettled = _settle(whole, limit)
         except (ValueError, TypeError, KeyError) as e:
             f.error = f"bad_frame: {e}"
     return out
@@ -44,7 +63,10 @@ def parse_result(r: FetchResult, cfg: dict, limit: int, *, index_mode: bool = Fa
     """後の分割を戻してから、limit より後の足・イベント・不正値を捨てる。"""
     if r.status != OK or r.frame is None:
         raise ValueError("result has no frame")
-    p = parse_frame(r.frame, cfg["gate"]["ohlc_tolerance"], index_mode=index_mode)
+    return _settle(parse_frame(r.frame, cfg["gate"]["ohlc_tolerance"], index_mode=index_mode), limit)
+
+
+def _settle(p: Parsed, limit: int) -> tuple[Parsed, int]:
     n = int(np.searchsorted(p.days, limit, side="right"))
     acts = {k: v for k, v in p.actions.items() if k[0] <= limit}
     inv = [x for x in p.invalid if x[0] <= limit]

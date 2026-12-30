@@ -15,7 +15,7 @@ from stockradar.core.outcome import Outcome, PipelineError
 from stockradar.prices import gate
 from stockradar.prices.adjust import derive
 from stockradar.prices.config import clock, iso, load_settings, norm_code, shift_day, to_day, to_symbol
-from stockradar.prices.ingest import Fetched, fetch_parsed, first_ingest
+from stockradar.prices.ingest import EXTREME_SPLIT, Fetched, fetch_parsed, first_ingest
 from stockradar.prices.legacy import LegacySet, fill_missing, legacy_series, missing_days
 from stockradar.prices.model import TRIMMED, TRIMMED_BOUNDARY, LegacyBasis, Quarantine, SeriesData
 from stockradar.prices.overrides import load_overrides
@@ -72,6 +72,7 @@ def build_initial(codes: list[str], provider: Provider, *, now: datetime,
     got: dict[str, tuple[SeriesData | None, FetchResult]] = {}
     gens_of = {c: leg.get(c) for c in want}
     unsettled = 0
+    rejected: dict[str, str] = {}
 
     def pull(todo: list[str]) -> dict[str, tuple[SeriesData | None, FetchResult]]:
         nonlocal unsettled
@@ -80,6 +81,10 @@ def build_initial(codes: list[str], provider: Provider, *, now: datetime,
         for sym, f in fetch_parsed(provider, list(syms), start, run, cfg).items():
             unsettled += f.unsettled
             out[syms[sym]] = _ingest(syms[sym], f, start, seen, cfg, invalid)
+            if f.rejected:
+                rejected[syms[sym]] = f.result.detail
+            elif out[syms[sym]][0] is not None:
+                rejected.pop(syms[sym], None)
         return out
 
     def gap(c: str) -> int:
@@ -119,7 +124,7 @@ def build_initial(codes: list[str], provider: Provider, *, now: datetime,
         s, r = got[c]
         gens = gens_of[c]
         if gens and short(c):
-            why = "truncated" if s is not None else r.status
+            why = "truncated" if s is not None else EXTREME_SPLIT if c in rejected else r.status
             if c in gone:
                 st.series[c], n = legacy_series(c, gens, cfg)
                 st.legacy[c] = LegacyBasis(c, gone[c], why, str(delisted_source))
@@ -129,7 +134,7 @@ def build_initial(codes: list[str], provider: Provider, *, now: datetime,
                 how = decided(c)
                 if not how:
                     incomplete.append({"code": c, "reason": why, "missing_bars": gap(c) if s is not None
-                                       else len(gens[0][0]), "detail": r.detail[:200]})
+                                       else len(gens[0][0]), "detail": rejected.get(c, r.detail)[:200]})
                     continue
                 decisions[c] = how
                 if s is None or how == "defer_build":
@@ -169,6 +174,7 @@ def build_initial(codes: list[str], provider: Provider, *, now: datetime,
         "legacy_adjusted": legacy_codes, "legacy_notes": notes,
         "legacy_basis": {c: {"delisted": iso(b.delisted), "source": b.source} for c, b in sorted(st.legacy.items())},
         "incomplete": incomplete, "build_decisions": decisions, "unsettled_dropped": unsettled,
+        "rejected_responses": dict(sorted(rejected.items())),
         "prelisting_trimmed": {c: iso(s.trim_before) for c, s in st.series.items() if s.listing == TRIMMED},
         "prelisting_trimmed_at_boundary": {c: iso(s.trim_before) for c, s in st.series.items()
                                            if s.listing == TRIMMED_BOUNDARY},
@@ -252,7 +258,7 @@ def fetch_for_universe(codes: list[str], asof: date, provider: Provider, min_bar
         if s is None or s.days[0] > day:
             # 提供元に履歴がないだけの銘柄（上場直後など）は障害と区別する
             empty = derive(c, np.zeros(0, np.int32), np.zeros((0, 5)), {}, day)
-            out[req] = UniverseFetch("ok", empty, "no_data")
+            out[req] = UniverseFetch("ok", empty, res[sym].rejected or "no_data")
             continue
         st.series[c] = s
         ev = evaluate(st, c, cfg)

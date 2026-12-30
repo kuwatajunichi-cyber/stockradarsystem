@@ -82,6 +82,58 @@ def test_x6_fill_individual_bars():
     assert "unstable_ratio" in r.report["legacy_notes"]["1000"][0]
 
 
+def _squeezed(full, i, k=1 / 700000):
+    """上場廃止日に極端な株式併合だけが記録され、最終足にだけ反映された応答。"""
+    f = s.provider({"1001": full.iloc[:i]}, {"1001": [(D[i], "split", k)]}).data["1001.T"].copy()
+    f.iloc[:i - 1, :4] *= k
+    f.iloc[:i - 1, 4] /= k
+    f.iloc[i - 1, 4] = 0
+    return f
+
+
+def test_extreme_split_falls_back_to_legacy():
+    full = s.bars(60)
+    hist = full.iloc[:50]
+    p = s.provider({"1000": full})
+    p.set("1001", _squeezed(full, 50))
+    p.set("1002", _squeezed(full, 50))
+    kw = {"legacy": [{"1001": hist}], "delisted": {"1001": D[50], "1002": D[50]}, "delisted_source": "jpx"}
+    r = s.build(["1000", "1001", "1002"], p, D[59], **kw)
+    assert r.outcome.status == "success" and r.excluded == {"1002": "no_data"}
+    assert r.store.legacy_codes()["1001"]["reason"] == "extreme_split"
+    assert set(r.report["rejected_responses"]) == {"1001", "1002"}
+    assert r.report["rejected_responses"]["1001"].startswith(f"extreme_split:{D[50]}:")
+    np.testing.assert_allclose(r.store.load_series(["1001"], D[49])["1001"].bars.to_numpy(), hist.to_numpy())
+    # 上限日より後の併合も判定する
+    late = api.FakeProvider({"1000": full, "1001": _squeezed(full, 50)})
+    r = api.build_initial(["1000", "1001"], late, now=s.evening(D[49]), legacy=[{"1001": hist}],
+                          sleep=lambda _s: None, config=s.CFG, overrides=[])
+    assert r.outcome.reasons == ("price_build_incomplete",)
+    assert r.report["incomplete"][0]["reason"] == "extreme_split"
+
+
+def test_extreme_split_keeps_stored_bars():
+    full = s.bars(60)
+    st = s.build(["1000", "1001"], s.provider({"1000": full, "1001": full.iloc[:50]}), D[49]).store
+    p = s.provider({"1000": full})
+    p.set("1001", _squeezed(full, 50))
+    p.set("1002", _squeezed(full, 50))
+    u = s.update(st, ["1000", "1001", "1002"], D[45], p, today=D[55], attempt="recover")
+    assert u.excluded == {"1002": "no_data"}
+    assert u.report["status"]["1001"]["detail"].startswith("extreme_split:")
+    assert u.store.fingerprint(["1001"], D[45]) == st.fingerprint(["1001"], D[45])
+    out = api.fetch_for_universe(["1002"], D[45], p, 10, now=s.evening(D[55]), config=s.CFG, overrides=[])
+    assert out["1002"].status == "ok" and out["1002"].detail == "extreme_split"
+
+
+def test_ordinary_reverse_split_is_kept():
+    raw = s.split(s.bars(60, 500.0), 30, 0.01)
+    r = s.build(["1000"], s.provider({"1000": raw}, {"1000": [(D[30], "split", 0.01)]}), D[59])
+    assert r.outcome.status == "success" and r.report["rejected_responses"] == {}
+    bad = s.build(["1000"], s.provider({"1000": raw}), D[59], config=s.cfg(ingest={"min_split_ratio": 2}))
+    assert bad.outcome.reasons == ("preflight_failed",)
+
+
 def test_build_error_limits():
     raw = {str(1000 + i): s.bars(30) for i in range(12)}
     r = s.build(raw, s.provider(raw, errors=["1000"]), D[29])
